@@ -16,6 +16,8 @@ const elements = {
   duration: document.querySelector("#duration-label"),
   resolution: document.querySelector("#resolution"),
   quality: document.querySelector("#quality"),
+  fps: document.querySelector("#fps"),
+  fpsLabel: document.querySelector("#fps-label"),
   create: document.querySelector("#create-button"),
   progressArea: document.querySelector("#progress-area"),
   progress: document.querySelector("#progress"),
@@ -28,7 +30,6 @@ const elements = {
   error: document.querySelector("#error-message"),
 };
 
-const FPS = 10;
 const MAX_CLIP_SECONDS = 30;
 let activeVideoUrl = null;
 let gifUrl = null;
@@ -84,6 +85,7 @@ function setBusy(isBusy) {
   elements.end.disabled = isBusy;
   elements.resolution.disabled = isBusy;
   elements.quality.disabled = isBusy;
+  elements.fps.disabled = isBusy;
   elements.video.controls = !isBusy;
   dropTarget.setAttribute("aria-disabled", String(isBusy));
 }
@@ -211,6 +213,10 @@ elements.video.addEventListener("timeupdate", () => {
   }
 });
 
+elements.fps.addEventListener("change", () => {
+  elements.fpsLabel.textContent = `${elements.fps.value} frames / sec`;
+});
+
 for (const input of [elements.start, elements.end]) {
   input.addEventListener("input", () => {
     if (input === elements.start && Number(elements.start.value) < elements.video.duration) {
@@ -258,11 +264,12 @@ async function createGif() {
   const start = Number(elements.start.value);
   const end = Number(elements.end.value);
   const clipDuration = end - start;
+  const fps = Number(elements.fps.value);
   if (clipDuration > MAX_CLIP_SECONDS) {
     showError(`For reliable in-browser processing, choose a clip no longer than ${MAX_CLIP_SECONDS} seconds.`);
     return;
   }
-  const frameCount = Math.ceil(clipDuration * FPS);
+  const frameCount = Math.ceil(clipDuration * fps);
   if (frameCount < 1) {
     showError("Choose a clip that is at least 0.1 seconds long.");
     return;
@@ -291,7 +298,7 @@ async function createGif() {
     video.pause();
 
     for (let frame = 0; frame < frameCount; frame += 1) {
-      const time = Math.min(end, start + frame / FPS);
+      const time = Math.min(end, start + frame / fps);
       await waitForSeek(video, time);
       context.drawImage(video, 0, 0, width, height);
       const pixels = context.getImageData(0, 0, width, height).data;
@@ -299,7 +306,7 @@ async function createGif() {
       const indexedPixels = applyPalette(pixels, palette);
       gif.writeFrame(indexedPixels, width, height, {
         palette,
-        delay: 100,
+        delay: 1000 / fps,
         repeat: 0,
       });
       updateProgress(frame + 1, frameCount);

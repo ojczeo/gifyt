@@ -88,7 +88,7 @@
             <p class="step-label"><span>02</span> &nbsp; MAKE IT YOURS</p>
             <h2>GIF settings</h2>
           </div>
-          <span class="setting-note">10 frames / sec</span>
+          <span id="fps-label" class="setting-note">10 frames / sec</span>
         </div>
 
         <div class="settings-grid">
@@ -107,6 +107,14 @@
               <option value="64">Smaller file · 64 colors</option>
               <option value="128" selected>Balanced · 128 colors</option>
               <option value="256">Higher quality · 256 colors</option>
+            </select>
+          </label>
+          <label class="setting-field">
+            <span>FRAME RATE</span>
+            <select id="fps">
+              <option value="5">5 FPS · Smaller file</option>
+              <option value="10" selected>10 FPS · Balanced</option>
+              <option value="20">20 FPS · Smoother motion</option>
             </select>
           </label>
         </div>

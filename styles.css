@@ -85,7 +85,7 @@ footer,
   align-items: center;
   gap: 9px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .privacy-dot {
@@ -110,7 +110,7 @@ main {
 .step-label {
   margin: 0;
   color: var(--accent);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 1.15px;
 }
 
@@ -125,7 +125,7 @@ h1 {
 .intro-copy {
   margin: 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.7;
 }
 
@@ -145,7 +145,7 @@ h1 {
 }
 
 .step-label {
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.8px;
 }
 
@@ -155,7 +155,7 @@ h1 {
 
 h2 {
   margin: 8px 0 0;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 600;
   letter-spacing: -0.5px;
 }
@@ -164,7 +164,7 @@ h2 {
 .setting-note {
   padding-bottom: 3px;
   color: #72796e;
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.3px;
 }
 
@@ -182,7 +182,7 @@ h2 {
   background: none;
   color: #858b80;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .source-tab.active {
@@ -235,14 +235,14 @@ h2 {
 }
 
 .drop-title {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 500;
 }
 
 .drop-subtitle {
   margin-top: 5px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .browse-link {
@@ -279,9 +279,9 @@ h2 {
 }
 
 .url-form input {
-  height: 42px;
+  height: 46px;
   padding: 0 12px;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .url-form input:focus,
@@ -293,13 +293,13 @@ h2 {
 .field-hint {
   margin: 8px 0 0;
   color: #878d82;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.6;
 }
 
 .button {
   display: inline-flex;
-  min-height: 42px;
+  min-height: 46px;
   align-items: center;
   justify-content: center;
   gap: 17px;
@@ -307,7 +307,7 @@ h2 {
   border: 0;
   border-radius: 6px;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   text-decoration: none;
   transition: background 150ms ease, color 150ms ease, transform 150ms ease;
@@ -360,13 +360,13 @@ h2 {
   border: 1px solid #c9ab64;
   border-radius: 50%;
   color: #e4c476;
-  font: 11px "DM Mono", monospace;
+  font: 12px "DM Mono", monospace;
 }
 
 .notice p {
   margin: 0;
   color: #c2b992;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.6;
 }
 
@@ -399,7 +399,7 @@ video {
   border-radius: 3px;
   background: rgb(10 12 9 / 75%);
   color: #c8d4b8;
-  font-size: 8px;
+  font-size: 10px;
   letter-spacing: 0.6px;
   pointer-events: none;
 }
@@ -422,7 +422,7 @@ video {
 .time-field > span,
 .setting-field > span {
   color: #989e92;
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.5px;
 }
 
@@ -431,9 +431,9 @@ video {
 }
 
 .time-field input {
-  height: 36px;
+  height: 40px;
   padding: 0 10px;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .range-divider {
@@ -444,7 +444,7 @@ video {
 .duration-label {
   padding-bottom: 10px;
   color: var(--accent);
-  font-size: 9px;
+  font-size: 11px;
   white-space: nowrap;
 }
 
@@ -464,15 +464,15 @@ video {
 
 .settings-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 13px;
   margin-top: 18px;
 }
 
 .setting-field select {
-  height: 39px;
+  height: 44px;
   padding: 0 10px;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .action-row {
@@ -486,7 +486,7 @@ video {
 .privacy-footnote {
   margin: 0;
   color: #858c7f;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .privacy-footnote span {
@@ -503,7 +503,7 @@ video {
   justify-content: space-between;
   margin-bottom: 7px;
   color: #b6bcae;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .progress-copy span:last-child {
@@ -560,7 +560,7 @@ progress::-moz-progress-bar {
 
 .result-title {
   margin: 0;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
 }
 
@@ -569,21 +569,21 @@ progress::-moz-progress-bar {
 }
 
 .result .button {
-  min-height: 35px;
-  font-size: 10px;
+  min-height: 40px;
+  font-size: 12px;
 }
 
 .error-message {
   margin: 13px 0 0;
   color: var(--danger);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.6;
 }
 
 .bottom-note {
   margin: 29px 0 54px;
   color: #82887e;
-  font-size: 12px;
+  font-size: 14px;
   text-align: center;
 }
 
@@ -594,7 +594,7 @@ footer {
   padding: 20px max(6vw, 24px);
   border-top: 1px solid rgb(255 255 255 / 7%);
   color: #70776c;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 footer a {
@@ -614,7 +614,7 @@ footer a {
   }
 
   .privacy-note {
-    font-size: 9px;
+    font-size: 11px;
   }
 
   main {
@@ -634,7 +634,7 @@ footer a {
   }
 
   .format-tag {
-    font-size: 8px;
+    font-size: 10px;
   }
 
   .settings-grid {
