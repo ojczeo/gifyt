@@ -8,9 +8,18 @@ const elements = {
   fileInput: document.querySelector("#video-file"),
   urlForm: document.querySelector("#url-form"),
   urlInput: document.querySelector("#video-url"),
+  urlKind: document.querySelector("#url-kind"),
+  directUrlHint: document.querySelector("#direct-url-hint"),
+  pageUrlHint: document.querySelector("#page-url-hint"),
+  ytdlpSettings: document.querySelector("#yt-dlp-settings"),
+  proxyUrl: document.querySelector("#proxy-url"),
+  proxyKey: document.querySelector("#proxy-key"),
+  proxyCheck: document.querySelector("#proxy-check"),
+  proxyStatus: document.querySelector("#proxy-status"),
   youtubeNote: document.querySelector("#youtube-note"),
   editor: document.querySelector("#editor"),
   video: document.querySelector("#video"),
+  playPreview: document.querySelector("#play-preview"),
   setStart: document.querySelector("#set-start"),
   setEnd: document.querySelector("#set-end"),
   start: document.querySelector("#start-time"),
@@ -31,10 +40,13 @@ const elements = {
   resultDetails: document.querySelector("#result-details"),
   download: document.querySelector("#download-link"),
   error: document.querySelector("#error-message"),
+  corsNotice: document.querySelector("#cors-notice"),
+  corsDetail: document.querySelector("#cors-detail"),
 };
 
 const MAX_CLIP_SECONDS = 30;
 const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
+const YTDLP_MODULE_URL = "https://cdn.jsdelivr.net/npm/@project516/yt-dlp-wasm@0.8.0/src/browser.mjs";
 const colorSchemePreference = window.matchMedia("(prefers-color-scheme: dark)");
 let activeVideoUrl = null;
 let gifUrl = null;
@@ -91,7 +103,10 @@ function setSourceTab(tab) {
   elements.urlPanel.hidden = isFileTab;
   elements.youtubeNote.hidden = true;
   clearError();
+  clearCorsNotice();
 }
+
+setSourceTab("file");
 
 function clearResult() {
   elements.result.hidden = true;
@@ -102,6 +117,16 @@ function clearResult() {
 function clearError() {
   elements.error.hidden = true;
   elements.error.textContent = "";
+}
+
+function clearCorsNotice() {
+  elements.corsNotice.hidden = true;
+  elements.corsDetail.textContent = "";
+}
+
+function showCorsNotice(detail) {
+  elements.corsDetail.textContent = detail;
+  elements.corsNotice.hidden = false;
 }
 
 function showError(message) {
@@ -117,8 +142,13 @@ function setBusy(isBusy) {
   elements.fileTab.disabled = isBusy;
   elements.urlTab.disabled = isBusy;
   elements.urlForm.querySelector("button").disabled = isBusy;
+  elements.urlKind.disabled = isBusy;
+  elements.proxyUrl.disabled = isBusy;
+  elements.proxyKey.disabled = isBusy;
+  elements.proxyCheck.disabled = isBusy;
   elements.start.disabled = isBusy;
   elements.end.disabled = isBusy;
+  elements.playPreview.disabled = isBusy || !hasValidClip();
   elements.setStart.disabled = isBusy;
   elements.setEnd.disabled = isBusy;
   elements.resolution.disabled = isBusy;
@@ -141,6 +171,7 @@ function updateClipState() {
   const clipDuration = end - start;
   elements.duration.textContent = `${Number.isFinite(clipDuration) && clipDuration > 0 ? clipDuration.toFixed(1) : "0.0"} SEC`;
   elements.create.disabled = loading || !hasValidClip();
+  elements.playPreview.disabled = loading || !hasValidClip();
 }
 
 function loadVideo(url, { crossOrigin = true } = {}) {
@@ -158,6 +189,7 @@ function loadVideo(url, { crossOrigin = true } = {}) {
     }
   }
   clearError();
+  clearCorsNotice();
   clearResult();
   elements.youtubeNote.hidden = true;
   elements.editor.hidden = true;
@@ -186,6 +218,7 @@ async function downloadVideo(url) {
   }
 
   clearError();
+  clearCorsNotice();
   clearResult();
   elements.youtubeNote.hidden = true;
   elements.editor.hidden = true;
@@ -259,12 +292,183 @@ async function downloadVideo(url) {
     const reason = error instanceof TypeError
       ? "The video couldn't be fetched. Check the URL and confirm the video host allows CORS."
       : error.message || "Something went wrong while downloading the video.";
+    if (error instanceof TypeError) {
+      showCorsNotice("The browser could not access the video host. It may be a CORS or network error.");
+    }
     showError(reason);
+  }
+}
+
+function parseProxyUrl(value) {
+  let url;
+  try {
+    url = new URL(value.trim());
+  } catch {
+    throw new Error("Enter a valid proxy URL.");
+  }
+  const isLocalProxy = ["localhost", "127.0.0.1"].includes(url.hostname);
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && isLocalProxy)) {
+    throw new Error("Enter a valid HTTPS proxy URL (HTTP is allowed for localhost).");
+  }
+  return url;
+}
+
+async function checkProxyCors() {
+  elements.proxyCheck.disabled = true;
+  elements.proxyStatus.textContent = "Checking proxy and CORS access…";
+  clearCorsNotice();
+  try {
+    const requestUrl = parseProxyUrl(elements.proxyUrl.value);
+    requestUrl.searchParams.set("url", "https://example.com/");
+    const headers = { "X-Ytdlp-Headers": "{}" };
+    if (elements.proxyKey.value) headers["X-Ytdlp-Key"] = elements.proxyKey.value;
+    const response = await fetch(requestUrl.href, { headers });
+    if (!response.ok) throw new Error(`The proxy returned HTTP ${response.status}.`);
+    const upstreamStatus = Number(response.headers.get("X-Ytdlp-Status"));
+    if (!Number.isFinite(upstreamStatus) || upstreamStatus < 200 || upstreamStatus >= 400) {
+      throw new Error("The proxy did not successfully reach the test page.");
+    }
+    await response.body?.cancel();
+    elements.proxyStatus.textContent = "Proxy and CORS access are working.";
+    return true;
+  } catch (error) {
+    const detail = error instanceof TypeError
+      ? "The browser could not reach the proxy or its CORS policy rejected this site."
+      : error.message || "The proxy check failed.";
+    elements.proxyStatus.textContent = "Proxy check failed.";
+    showCorsNotice(`${detail} Configure a compatible proxy to allow this site's origin.`);
+    return false;
+  } finally {
+    elements.proxyCheck.disabled = loading;
+  }
+}
+
+async function downloadPlatformVideo(url) {
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(url);
+    if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+      showError("Enter a video page URL using HTTP or HTTPS.");
+      return;
+    }
+  } catch {
+    showError("Enter a valid video page URL.");
+    return;
+  }
+
+  let proxyUrl;
+  try {
+    proxyUrl = parseProxyUrl(elements.proxyUrl.value);
+  } catch {
+    showError("Enter a valid HTTPS proxy URL (HTTP is allowed for localhost).");
+    elements.proxyUrl.focus();
+    return;
+  }
+
+  clearError();
+  clearCorsNotice();
+  clearResult();
+  elements.youtubeNote.hidden = true;
+  elements.editor.hidden = true;
+  elements.create.disabled = true;
+  elements.video.pause();
+  elements.video.removeAttribute("src");
+  elements.video.load();
+  if (activeVideoUrl?.startsWith("blob:")) URL.revokeObjectURL(activeVideoUrl);
+  activeVideoUrl = null;
+  setBusy(true);
+  elements.progressArea.hidden = false;
+  elements.progress.removeAttribute("value");
+  elements.progressPercent.textContent = "";
+  elements.status.textContent = "Checking proxy access…";
+
+  let ytdlp;
+  let tooLarge = false;
+  try {
+    if (!await checkProxyCors()) {
+      setBusy(false);
+      elements.progressArea.hidden = true;
+      return;
+    }
+    elements.status.textContent = "Loading yt-dlp runtime (first use may take a moment)…";
+    const { createYtDlp } = await import(YTDLP_MODULE_URL);
+    ytdlp = await createYtDlp({
+      corsProxy: proxyUrl.href,
+      corsProxyKey: elements.proxyKey.value || undefined,
+    });
+
+    elements.status.textContent = "Finding video information…";
+    const info = await ytdlp.extractInfo(parsedUrl.href, { noplaylist: true });
+    if (info._type === "playlist") {
+      throw new Error("This link points to a playlist. Enter the URL of a single video.");
+    }
+
+    elements.status.textContent = "Downloading video…";
+    const [file] = await ytdlp.download(info, {
+      noplaylist: true,
+      format: "best[height<=480][ext=mp4]/best[height<=480]/best[ext=mp4]/best",
+      max_filesize: MAX_VIDEO_BYTES,
+    }, {
+      onProgress(event) {
+        if (event.status !== "downloading") return;
+        const downloadedBytes = Number(event.downloadedBytes) || 0;
+        const totalBytes = Number(event.totalBytes) || 0;
+        if (downloadedBytes > MAX_VIDEO_BYTES) {
+          tooLarge = true;
+          ytdlp.terminate();
+          return;
+        }
+        if (totalBytes > 0) {
+          const percent = Math.min(99, Math.round((downloadedBytes / totalBytes) * 100));
+          elements.progress.value = percent;
+          elements.progressPercent.textContent = `${percent}%`;
+          elements.status.textContent = `Downloading video… ${(downloadedBytes / (1024 * 1024)).toFixed(1)} of ${(totalBytes / (1024 * 1024)).toFixed(1)} MB`;
+        } else {
+          elements.progress.removeAttribute("value");
+          elements.progressPercent.textContent = `${(downloadedBytes / (1024 * 1024)).toFixed(1)} MB`;
+          elements.status.textContent = "Downloading video…";
+        }
+      },
+    });
+    if (tooLarge) {
+      throw new Error("The video is larger than the 500 MB browser download limit.");
+    }
+    if (!file?.data) {
+      throw new Error("yt-dlp did not produce a video file. Check that the link points to a supported video.");
+    }
+    if (file.data.byteLength > MAX_VIDEO_BYTES) {
+      throw new Error("The video is larger than the 500 MB browser download limit.");
+    }
+
+    const videoBlob = new Blob([file.data], { type: file.mimeType || "video/mp4" });
+    await ytdlp.close();
+    ytdlp = null;
+    elements.progress.value = 100;
+    elements.progressPercent.textContent = "100%";
+    elements.status.textContent = "Video downloaded. Preparing preview…";
+    loadVideo(URL.createObjectURL(videoBlob), { crossOrigin: false });
+  } catch (error) {
+    ytdlp?.terminate();
+    setBusy(false);
+    elements.progressArea.hidden = true;
+    elements.status.textContent = "Couldn't download this video.";
+    showError(tooLarge
+      ? "The video is larger than the 500 MB browser download limit."
+      : error.message || "The video page could not be downloaded. Check the URL, proxy, and browser support.");
   }
 }
 
 elements.fileTab.addEventListener("click", () => setSourceTab("file"));
 elements.urlTab.addEventListener("click", () => setSourceTab("url"));
+elements.urlKind.addEventListener("change", () => {
+  const isPage = elements.urlKind.value === "page";
+  elements.directUrlHint.hidden = isPage;
+  elements.pageUrlHint.hidden = !isPage;
+  elements.ytdlpSettings.hidden = !isPage;
+  elements.youtubeNote.hidden = true;
+  clearError();
+});
+elements.proxyCheck.addEventListener("click", checkProxyCors);
 
 elements.fileInput.addEventListener("change", () => {
   const file = elements.fileInput.files?.[0];
@@ -282,7 +486,12 @@ elements.urlForm.addEventListener("submit", (event) => {
   event.preventDefault();
   if (loading) return;
   clearError();
+  clearCorsNotice();
   const url = elements.urlInput.value.trim();
+  if (elements.urlKind.value === "page") {
+    downloadPlatformVideo(url);
+    return;
+  }
   if (isYouTubeUrl(url)) {
     elements.video.pause();
     elements.editor.hidden = true;
@@ -363,6 +572,17 @@ function setClipPoint(input, otherInput, pointName) {
 
 elements.setStart.addEventListener("click", () => setClipPoint(elements.start, elements.end, "start"));
 elements.setEnd.addEventListener("click", () => setClipPoint(elements.end, elements.start, "end"));
+elements.playPreview.addEventListener("click", () => {
+  if (!hasValidClip()) return;
+  clearError();
+  elements.video.pause();
+  elements.video.currentTime = Number(elements.start.value);
+  elements.video.play().catch((error) => {
+    showError(error.name === "NotAllowedError"
+      ? "The browser blocked video playback. Use the video controls to try again."
+      : error.message || "The video preview could not be played.");
+  });
+});
 
 elements.fps.addEventListener("change", () => {
   elements.fpsLabel.textContent = `${elements.fps.value} frames / sec`;

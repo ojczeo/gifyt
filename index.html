@@ -71,16 +71,39 @@
 
         <div id="url-panel" class="source-panel" role="tabpanel" aria-labelledby="url-tab" hidden>
           <form id="url-form" class="url-form">
-            <label class="visually-hidden" for="video-url">Direct video URL</label>
+            <label class="visually-hidden" for="video-url">Video file or page URL</label>
             <input id="video-url" type="url" placeholder="https://example.com/video.mp4" autocomplete="url" required>
             <button class="button button-dark" type="submit">Load video <span aria-hidden="true">↗</span></button>
           </form>
-          <p class="field-hint">Use a direct video file URL. It will be downloaded into this browser before conversion. The video host must allow CORS; downloads are limited to 500 MB.</p>
+          <label class="setting-field url-kind-field" for="url-kind">
+            <span>URL TYPE</span>
+            <select id="url-kind">
+              <option value="file">Direct video file</option>
+              <option value="page">Video page (yt-dlp)</option>
+            </select>
+          </label>
+          <p id="direct-url-hint" class="field-hint">Use a direct video file URL. It will be downloaded into this browser before conversion. The video host must allow CORS; downloads are limited to 500 MB.</p>
+          <p id="page-url-hint" class="field-hint" hidden>yt-dlp runs in your browser and supports many video sites. The first use loads its runtime (about 30 MB); use a modern browser with JSPI support.</p>
+          <div id="yt-dlp-settings" class="yt-dlp-settings" hidden>
+            <label class="setting-field" for="proxy-url">
+              <span>CORS PROXY URL</span>
+              <input id="proxy-url" type="url" placeholder="https://your-proxy.example" autocomplete="url" spellcheck="false">
+            </label>
+            <label class="setting-field" for="proxy-key">
+              <span>PROXY ACCESS KEY <span class="time-unit">OPTIONAL</span></span>
+              <input id="proxy-key" type="password" autocomplete="off">
+            </label>
+            <p class="field-hint">Use a proxy configured to allow this site's origin; the community demo proxy may only allow its own site. A proxy operator can see the links you submit and relays requests, so use one you trust. An access key stays in this page only. <a href="https://github.com/Project516/yt-dlp-wasm/tree/master/packages/cors-proxy" target="_blank" rel="noreferrer">Set up your own proxy</a>.</p>
+            <div class="proxy-check-row">
+              <button id="proxy-check" class="button button-dark" type="button">Check proxy</button>
+              <p id="proxy-status" class="field-hint" role="status">Check that your proxy allows this site's origin.</p>
+            </div>
+          </div>
         </div>
 
         <div id="youtube-note" class="notice" role="status" hidden>
           <span class="notice-icon" aria-hidden="true">i</span>
-          <p>YouTube videos can’t be captured by a browser-only app because YouTube blocks access to its video frames. If you have a video file you’re allowed to use, choose it above.</p>
+          <p>For a YouTube or other video-page link, select “Video page (yt-dlp)” as the URL type. Use only a proxy you trust.</p>
         </div>
 
         <div id="editor" class="editor" hidden>
@@ -88,7 +111,8 @@
             <video id="video" controls playsinline preload="metadata"></video>
             <span class="video-badge">LIVE PREVIEW</span>
           </div>
-          <div class="timeline-markers" role="group" aria-label="Set GIF trim points">
+          <div class="timeline-markers" role="group" aria-label="Video preview and GIF trim controls">
+            <button id="play-preview" class="timeline-marker" type="button" aria-controls="video" disabled>Play preview</button>
             <button id="set-start" class="timeline-marker" type="button">Set start</button>
             <button id="set-end" class="timeline-marker" type="button">Set end</button>
           </div>
@@ -145,7 +169,7 @@
         </div>
 
         <div class="action-row">
-          <p class="privacy-footnote"><span aria-hidden="true">✳</span> Your video never leaves your device.</p>
+          <p class="privacy-footnote"><span aria-hidden="true">✳</span> Local files stay on your device.</p>
           <button id="create-button" class="button button-primary" type="button" disabled>Create my GIF <span aria-hidden="true">↗</span></button>
         </div>
         <div id="progress-area" class="progress-area" hidden>
@@ -161,10 +185,14 @@
           </div>
         </div>
         <p id="error-message" class="error-message" role="alert" hidden></p>
+        <div id="cors-notice" class="notice" role="status" hidden>
+          <span class="notice-icon" aria-hidden="true">!</span>
+          <p><strong>Proxy/CORS check failed.</strong> <span id="cors-detail"></span> Use a trusted proxy configured for this site's origin; avoid extensions that disable CORS globally because they weaken browser security. <a href="https://github.com/Project516/yt-dlp-wasm/tree/master/packages/cors-proxy" target="_blank" rel="noreferrer">Set up a compatible proxy</a>.</p>
+        </div>
       </section>
 
       <p class="bottom-note">Made for the moments worth replaying<span class="accent">.</span></p>
     </main>
-    <footer><span>gifyt © 2026</span><span>Free &amp; open source · Powered by <a href="https://github.com/mattdesl/gifenc" target="_blank" rel="noreferrer">gifenc</a> (MIT)</span></footer>
+    <footer><span>gifyt © 2026</span><span>Free &amp; open source · <a href="https://github.com/Project516/yt-dlp-wasm" target="_blank" rel="noreferrer">yt-dlp-wasm</a> (AGPL-3.0-or-later) · <a href="https://github.com/mattdesl/gifenc" target="_blank" rel="noreferrer">gifenc</a> (MIT)</span></footer>
   </body>
 </html>

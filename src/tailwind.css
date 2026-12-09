@@ -210,6 +210,7 @@ h2 {
 .url-form input,
 .time-field input,
 .setting-field select,
+.setting-field input,
 .theme-select {
   @apply w-full min-w-0 rounded-md border border-line bg-background text-foreground outline-none;
 }
@@ -217,6 +218,7 @@ h2 {
 .url-form input,
 .time-field input,
 .setting-field select,
+.setting-field input,
 .theme-select {
   @apply focus:border-accent;
 }
@@ -227,6 +229,34 @@ h2 {
 
 .field-hint {
   @apply mt-2 text-xs leading-[1.6] text-muted;
+}
+
+.url-kind-field {
+  @apply mt-4 max-w-[240px];
+}
+
+.setting-field input {
+  @apply h-11 px-[10px] text-[13px];
+}
+
+.yt-dlp-settings {
+  @apply mt-4 grid gap-3;
+}
+
+.proxy-check-row {
+  @apply flex items-center gap-3;
+}
+
+.proxy-check-row .button {
+  @apply min-h-10 flex-none text-xs;
+}
+
+.proxy-check-row .field-hint {
+  @apply mt-0;
+}
+
+.yt-dlp-settings .field-hint {
+  @apply mt-0;
 }
 
 .button {
