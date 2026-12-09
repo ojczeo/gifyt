@@ -34,6 +34,7 @@ const elements = {
 };
 
 const MAX_CLIP_SECONDS = 30;
+const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
 const colorSchemePreference = window.matchMedia("(prefers-color-scheme: dark)");
 let activeVideoUrl = null;
 let gifUrl = null;
@@ -171,6 +172,97 @@ function loadVideo(url, { crossOrigin = true } = {}) {
   elements.video.load();
 }
 
+async function downloadVideo(url) {
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(url);
+    if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+      showError("Enter a direct video URL using HTTP or HTTPS.");
+      return;
+    }
+  } catch {
+    showError("Enter a valid direct video URL.");
+    return;
+  }
+
+  clearError();
+  clearResult();
+  elements.youtubeNote.hidden = true;
+  elements.editor.hidden = true;
+  elements.create.disabled = true;
+  elements.video.pause();
+  elements.video.removeAttribute("src");
+  elements.video.load();
+  if (activeVideoUrl?.startsWith("blob:")) URL.revokeObjectURL(activeVideoUrl);
+  activeVideoUrl = null;
+  setBusy(true);
+  elements.progressArea.hidden = false;
+  elements.progress.removeAttribute("value");
+  elements.progressPercent.textContent = "";
+  elements.status.textContent = "Downloading video to this browser…";
+
+  try {
+    const response = await fetch(parsedUrl.href);
+    if (!response.ok) {
+      throw new Error(`The video server responded with ${response.status}.`);
+    }
+    if (!response.body) {
+      throw new Error("This browser can't download the video as a stream.");
+    }
+
+    const contentType = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() || "";
+    if (contentType && !contentType.startsWith("video/") &&
+        contentType !== "application/octet-stream" && contentType !== "binary/octet-stream") {
+      throw new Error("That URL didn't return a video file. Use a direct video file URL.");
+    }
+
+    const contentLength = Number(response.headers.get("content-length"));
+    if (Number.isFinite(contentLength) && contentLength > MAX_VIDEO_BYTES) {
+      throw new Error("The video is larger than the 500 MB browser download limit.");
+    }
+    const reader = response.body.getReader();
+    const chunks = [];
+    let downloadedBytes = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      downloadedBytes += value.byteLength;
+      if (downloadedBytes > MAX_VIDEO_BYTES) {
+        await reader.cancel();
+        throw new Error("The video is larger than the 500 MB browser download limit.");
+      }
+      chunks.push(value);
+
+      if (Number.isFinite(contentLength) && contentLength > 0) {
+        const percent = Math.min(99, Math.round((downloadedBytes / contentLength) * 100));
+        elements.progress.value = percent;
+        elements.progress.textContent = `${percent}%`;
+        elements.progressPercent.textContent = `${percent}%`;
+        elements.status.textContent = `Downloading video… ${(downloadedBytes / (1024 * 1024)).toFixed(1)} of ${(contentLength / (1024 * 1024)).toFixed(1)} MB`;
+      } else {
+        elements.progress.removeAttribute("value");
+        elements.progressPercent.textContent = `${(downloadedBytes / (1024 * 1024)).toFixed(1)} MB`;
+        elements.status.textContent = "Downloading video to this browser…";
+      }
+    }
+
+    const blob = new Blob(chunks, { type: contentType || "video/mp4" });
+    elements.progress.value = 100;
+    elements.progress.textContent = "100%";
+    elements.progressPercent.textContent = "100%";
+    elements.status.textContent = "Video downloaded. Preparing preview…";
+    loadVideo(URL.createObjectURL(blob), { crossOrigin: false });
+  } catch (error) {
+    setBusy(false);
+    elements.progressArea.hidden = true;
+    elements.status.textContent = "Couldn't download this video.";
+    const reason = error instanceof TypeError
+      ? "The video couldn't be fetched. Check the URL and confirm the video host allows CORS."
+      : error.message || "Something went wrong while downloading the video.";
+    showError(reason);
+  }
+}
+
 elements.fileTab.addEventListener("click", () => setSourceTab("file"));
 elements.urlTab.addEventListener("click", () => setSourceTab("url"));
 
@@ -199,7 +291,7 @@ elements.urlForm.addEventListener("submit", (event) => {
     clearResult();
     return;
   }
-  loadVideo(url);
+  downloadVideo(url);
 });
 
 const dropTarget = document.querySelector(".file-drop");
@@ -239,8 +331,10 @@ elements.video.addEventListener("loadedmetadata", () => {
 
 elements.video.addEventListener("error", () => {
   if (!elements.video.src) return;
+  setBusy(false);
   elements.editor.hidden = true;
   elements.create.disabled = true;
+  elements.progressArea.hidden = true;
   showError("This video couldn't be loaded. Check the URL, or choose a supported local video file. Remote video hosts must allow CORS.");
 });
 
