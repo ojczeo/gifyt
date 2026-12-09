@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10130f">
+    <title>gifyt — make a moment move</title>
+    <link rel="stylesheet" href="editor.css">
+    <script type="module" src="editor.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="wordmark" href="#" aria-label="gifyt home"><span class="brand-mark">g</span>ifyt<span class="accent">.</span></a>
+      <span class="privacy-note"><span class="privacy-dot"></span> Runs entirely in your browser</span>
+    </header>
+
+    <main>
+      <section class="intro">
+        <p class="eyebrow">THE INTERNET'S FAVORITE LOOP</p>
+        <h1>Make a moment<br>move<span class="accent">.</span></h1>
+        <p class="intro-copy">Capture a video tab. Trim your moment. Make it a GIF.</p>
+      </section>
+
+      <section class="workspace" aria-label="GIF creator">
+        <div class="workspace-heading">
+          <div>
+            <p class="step-label"><span>01</span> &nbsp; CAPTURE A TAB</p>
+            <h2>Start with a webpage</h2>
+          </div>
+          <span class="format-tag">UP TO 30 SEC</span>
+        </div>
+        <p class="field-hint">Choose a browser tab in Chrome's capture prompt, then play the video. Recording is local, silent, and stops after 30 seconds.</p>
+        <div class="capture-actions">
+          <button id="record-button" class="button button-dark" type="button">Choose tab &amp; record <span aria-hidden="true">↗</span></button>
+          <button id="stop-button" class="button button-secondary" type="button" disabled>Stop recording</button>
+        </div>
+        <p id="capture-status" class="status" role="status">Ready to capture a browser tab.</p>
+        <p id="error-message" class="error-message" role="alert" hidden></p>
+
+        <div id="editor" class="editor" hidden>
+          <div class="video-frame">
+            <video id="video" controls playsinline preload="metadata"></video>
+            <span class="video-badge">CAPTURE PREVIEW</span>
+          </div>
+          <div class="timeline-markers" role="group" aria-label="Video preview and GIF trim controls">
+            <button id="play-preview" class="timeline-marker" type="button" disabled>Play preview</button>
+            <button id="set-start" class="timeline-marker" type="button">Set start</button>
+            <button id="set-end" class="timeline-marker" type="button">Set end</button>
+          </div>
+          <div class="clip-fields">
+            <label class="time-field">
+              <span>START <span class="time-unit">SEC</span></span>
+              <input id="start-time" type="number" min="0" step="0.1" value="0">
+            </label>
+            <span class="range-divider" aria-hidden="true">→</span>
+            <label class="time-field">
+              <span>END <span class="time-unit">SEC</span></span>
+              <input id="end-time" type="number" min="0" step="0.1" value="0">
+            </label>
+            <span id="duration-label" class="duration-label">0.0 SEC</span>
+          </div>
+          <p class="field-hint clip-hint">Use the video controls to find the moment, then set the start and end.</p>
+
+          <div class="divider"></div>
+          <div class="workspace-heading output-heading">
+            <div>
+              <p class="step-label"><span>02</span> &nbsp; MAKE IT YOURS</p>
+              <h2>GIF settings</h2>
+            </div>
+            <span id="fps-label" class="setting-note">10 frames / sec</span>
+          </div>
+          <div class="settings-grid">
+            <label class="setting-field">
+              <span>RESOLUTION</span>
+              <select id="resolution">
+                <option value="240">Small · 240px wide</option>
+                <option value="360" selected>Medium · 360px wide</option>
+                <option value="480">Large · 480px wide</option>
+                <option value="640">XL · 640px wide</option>
+              </select>
+            </label>
+            <label class="setting-field">
+              <span>COLOR QUALITY</span>
+              <select id="quality">
+                <option value="64">Smaller file · 64 colors</option>
+                <option value="128" selected>Balanced · 128 colors</option>
+                <option value="256">Higher quality · 256 colors</option>
+              </select>
+            </label>
+            <label class="setting-field">
+              <span>FRAME RATE</span>
+              <select id="fps">
+                <option value="5">5 FPS · Smaller file</option>
+                <option value="10" selected>10 FPS · Balanced</option>
+                <option value="20">20 FPS · Smoother motion</option>
+              </select>
+            </label>
+          </div>
+          <div class="action-row">
+            <p class="privacy-footnote"><span aria-hidden="true">✳</span> Capture and conversion stay on your device.</p>
+            <button id="create-button" class="button button-primary" type="button" disabled>Create my GIF <span aria-hidden="true">↗</span></button>
+          </div>
+          <div id="progress-area" class="progress-area" hidden>
+            <div class="progress-copy"><span id="status-message" role="status">Preparing your GIF…</span><span id="progress-percent">0%</span></div>
+            <progress id="progress" max="100" value="0">0%</progress>
+          </div>
+          <div id="result" class="result" hidden>
+            <img id="gif-preview" alt="Your generated GIF">
+            <div class="result-copy">
+              <p class="result-title">Your GIF is ready!</p>
+              <p id="result-details" class="field-hint"></p>
+              <a id="download-link" class="button button-primary" download="gifyt.gif">Download GIF <span aria-hidden="true">↓</span></a>
+            </div>
+          </div>
+        </div>
+      </section>
+      <p class="bottom-note">Made for the moments worth replaying<span class="accent">.</span></p>
+    </main>
+    <footer>Free &amp; open source · Video is captured only after you choose a tab.</footer>
+  </body>
+</html>

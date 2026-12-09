@@ -1,0 +1,23 @@
+# gifyt for Chrome
+
+This Manifest V3 extension records a short, silent browser-tab capture and
+converts it to a GIF locally. It works with video sites such as YouTube without
+downloading their media files or sending video to a server.
+
+## Install for testing
+
+1. Open `chrome://extensions` in Chrome.
+2. Turn on **Developer mode**.
+3. Select **Load unpacked** and choose this `chrome-extension` folder.
+4. Open the webpage with the video, then click the gifyt toolbar icon.
+5. In Chrome's sharing prompt, choose the browser tab with the video and start
+   playback. Return to the gifyt tab and stop recording when ready. Captures
+   stop automatically after 30 seconds.
+6. Trim the captured clip, choose GIF settings, and download the result.
+
+The browser's sharing prompt is required by Chrome. The extension captures the
+selected tab's visible content (not the original media stream), records no
+audio, and processes everything on-device. Keep the video visible in the tab
+while recording. Video site terms and copyright still apply.
+
+The GIF encoder is gifenc 1.0.3 (MIT); its license is in `vendor/LICENSE-gifenc.md`.
