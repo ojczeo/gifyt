@@ -104,6 +104,19 @@ function updateClipState() {
 }
 
 function loadVideo(url, { crossOrigin = true } = {}) {
+  if (crossOrigin) {
+    try {
+      const parsedUrl = new URL(url);
+      if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+        showError("Enter a direct video URL using HTTP or HTTPS.");
+        return;
+      }
+      url = parsedUrl.href;
+    } catch {
+      showError("Enter a valid direct video URL.");
+      return;
+    }
+  }
   clearError();
   clearResult();
   elements.youtubeNote.hidden = true;
