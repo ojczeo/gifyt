@@ -19,6 +19,7 @@ const elements = {
   youtubeNote: document.querySelector("#youtube-note"),
   editor: document.querySelector("#editor"),
   video: document.querySelector("#video"),
+  playPreview: document.querySelector("#play-preview"),
   setStart: document.querySelector("#set-start"),
   setEnd: document.querySelector("#set-end"),
   start: document.querySelector("#start-time"),
@@ -147,6 +148,7 @@ function setBusy(isBusy) {
   elements.proxyCheck.disabled = isBusy;
   elements.start.disabled = isBusy;
   elements.end.disabled = isBusy;
+  elements.playPreview.disabled = isBusy || !hasValidClip();
   elements.setStart.disabled = isBusy;
   elements.setEnd.disabled = isBusy;
   elements.resolution.disabled = isBusy;
@@ -169,6 +171,7 @@ function updateClipState() {
   const clipDuration = end - start;
   elements.duration.textContent = `${Number.isFinite(clipDuration) && clipDuration > 0 ? clipDuration.toFixed(1) : "0.0"} SEC`;
   elements.create.disabled = loading || !hasValidClip();
+  elements.playPreview.disabled = loading || !hasValidClip();
 }
 
 function loadVideo(url, { crossOrigin = true } = {}) {
@@ -569,6 +572,17 @@ function setClipPoint(input, otherInput, pointName) {
 
 elements.setStart.addEventListener("click", () => setClipPoint(elements.start, elements.end, "start"));
 elements.setEnd.addEventListener("click", () => setClipPoint(elements.end, elements.start, "end"));
+elements.playPreview.addEventListener("click", () => {
+  if (!hasValidClip()) return;
+  clearError();
+  elements.video.pause();
+  elements.video.currentTime = Number(elements.start.value);
+  elements.video.play().catch((error) => {
+    showError(error.name === "NotAllowedError"
+      ? "The browser blocked video playback. Use the video controls to try again."
+      : error.message || "The video preview could not be played.");
+  });
+});
 
 elements.fps.addEventListener("change", () => {
   elements.fpsLabel.textContent = `${elements.fps.value} frames / sec`;

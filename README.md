@@ -21,7 +21,8 @@ browser extensions that disable CORS protections.
 Downloads are limited to 500 MB. Set the start and end times, preview the clip,
 select a GIF resolution, color quality, and frame rate, then create and download
 your GIF. Use the video timeline and **Set start** / **Set end** to place trim
-points at the current playhead position.
+points at the current playhead position, then **Play preview** to replay the
+selected range.
 
 The interface uses Tailwind CSS. Its compiled stylesheet is checked in so
 GitHub Pages can serve the site without a build step. To rebuild it after
