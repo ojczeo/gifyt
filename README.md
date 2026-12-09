@@ -1,5 +1,7 @@
 # gifyt
 
+![image](screenshot-gifyt.png)
+
 Turn a video into a GIF in your browser. Free, private, and hosted as a static
 GitHub Pages site. No watermark or account is required; local files are
 processed on your device. The app has no in-app analytics. Browser history,
