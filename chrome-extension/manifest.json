@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "gifyt — make a moment move",
+  "version": "1.0.0",
+  "description": "Turn a moment from the current browser tab into a GIF.",
+  "action": {
+    "default_title": "Create a GIF from a browser tab"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}

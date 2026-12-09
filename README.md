@@ -30,6 +30,14 @@ changing styles, run `npm install` and `npm run build:css`. The theme follows
 your browser's light/dark preference by default; choose System, Light, or Dark
 in the header to change it.
 
+### Chrome extension
+
+The `chrome-extension` folder contains a Manifest V3 version for capturing a
+video playing in a browser tab. Load that folder as an unpacked extension from
+`chrome://extensions`; see its README for details. Chrome asks you to choose
+the tab to capture. The selected tab is recorded silently for up to 30 seconds,
+then trimmed and converted to a GIF locally in your browser.
+
 Local video files are processed on your device and are never uploaded. Video
 page downloads are relayed through the configured proxy before processing
 locally. Clips are limited to 30 seconds to keep browser memory and processing
