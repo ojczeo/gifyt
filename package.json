@@ -1,18 +1,13 @@
 {
   "name": "gifyt",
   "version": "1.0.0",
+  "private": true,
   "description": "Turn a video into a GIF in your browser. Free, private, and hosted as a static GitHub Pages site.",
-  "main": "app.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build:css": "tailwindcss -i ./src/tailwind.css -o ./tailwind.css --minify",
+    "watch:css": "tailwindcss -i ./src/tailwind.css -o ./tailwind.css --watch"
   },
-  "repository": {
-    "type": "git",
-    "url": "http://localhost:26831/ojczeo/gifyt"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "license": "GPL-3.0-only",
   "type": "commonjs",
   "devDependencies": {
     "@tailwindcss/cli": "^4.3.5",

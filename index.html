@@ -6,16 +6,33 @@
     <meta name="theme-color" content="#10130f">
     <meta name="description" content="Trim a video and turn it into a GIF in your browser.">
     <title>gifyt — make a moment move</title>
+    <script>
+      try {
+        const theme = localStorage.getItem("gifyt-theme");
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.classList.toggle("dark", theme === "dark" || (theme !== "light" && prefersDark));
+      } catch {
+        document.documentElement.classList.toggle("dark", window.matchMedia("(prefers-color-scheme: dark)").matches);
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="tailwind.css">
     <script type="module" src="app.js"></script>
   </head>
   <body>
     <header class="topbar">
       <a class="wordmark" href="./" aria-label="gifyt home"><span class="brand-mark">g</span>ifyt<span class="brand-period">.</span></a>
-      <span class="privacy-note"><span class="privacy-dot"></span> Runs entirely in your browser</span>
+      <div class="topbar-actions">
+        <span class="privacy-note"><span class="privacy-dot"></span> Runs entirely in your browser</span>
+        <label class="visually-hidden" for="theme-select">Color theme</label>
+        <select id="theme-select" class="theme-select" aria-label="Color theme">
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </div>
     </header>
 
     <main>

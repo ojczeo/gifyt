@@ -18,6 +18,7 @@ const elements = {
   quality: document.querySelector("#quality"),
   fps: document.querySelector("#fps"),
   fpsLabel: document.querySelector("#fps-label"),
+  theme: document.querySelector("#theme-select"),
   create: document.querySelector("#create-button"),
   progressArea: document.querySelector("#progress-area"),
   progress: document.querySelector("#progress"),
@@ -31,9 +32,41 @@ const elements = {
 };
 
 const MAX_CLIP_SECONDS = 30;
+const colorSchemePreference = window.matchMedia("(prefers-color-scheme: dark)");
 let activeVideoUrl = null;
 let gifUrl = null;
 let loading = false;
+
+function getSavedTheme() {
+  try {
+    const savedTheme = localStorage.getItem("gifyt-theme");
+    return ["system", "light", "dark"].includes(savedTheme) ? savedTheme : "system";
+  } catch {
+    return "system";
+  }
+}
+
+function applyTheme(theme) {
+  const isDark = theme === "dark" || (theme === "system" && colorSchemePreference.matches);
+  document.documentElement.classList.toggle("dark", isDark);
+  document.documentElement.style.colorScheme = isDark ? "dark" : "light";
+  elements.theme.value = theme;
+  document.querySelector('meta[name="theme-color"]').content = isDark ? "#10130f" : "#f3f5ee";
+}
+
+let selectedTheme = getSavedTheme();
+applyTheme(selectedTheme);
+elements.theme.addEventListener("change", () => {
+  selectedTheme = elements.theme.value;
+  try {
+    if (selectedTheme === "system") localStorage.removeItem("gifyt-theme");
+    else localStorage.setItem("gifyt-theme", selectedTheme);
+  } catch {}
+  applyTheme(selectedTheme);
+});
+colorSchemePreference.addEventListener("change", () => {
+  if (selectedTheme === "system") applyTheme("system");
+});
 
 function isYouTubeUrl(value) {
   try {
