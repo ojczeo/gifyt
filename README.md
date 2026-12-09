@@ -1,7 +1,10 @@
 # gifyt
 
 Turn a video into a GIF in your browser. Free, private, and hosted as a static
-GitHub Pages site.
+GitHub Pages site. No watermark or account is required; local files are
+processed on your device. The app has no in-app analytics. Browser history,
+remote video hosts, and a user-selected proxy may still retain their own
+records, so gifyt cannot promise a zero digital footprint.
 
 ## Use
 
@@ -22,14 +25,38 @@ Downloads are limited to 500 MB. Set the start and end times, preview the clip,
 select a GIF resolution, color quality, and frame rate, then create and download
 your GIF. Use the video timeline and **Set start** / **Set end** to place trim
 points at the current playhead position, then **Play preview** to replay the
-selected range. Common containers such as MP4, WebM, MOV, MKV, AVI, WMV, FLV,
-OGV, 3GP, MPEG, and TS can be selected; actual playback depends on the codecs
+selected range. Use **Left** / **Right** to adjust the start by 0.1 seconds, or
+**Shift+Left** / **Shift+Right** to adjust the end. **S** sets the start,
+**E** the end, **D** sets both to the playhead, **P** toggles playback, and **L**
+toggles looping. **Original video properties** shows the source file's name,
+type, size, dimensions, duration, and estimated frame rate. Common containers
+such as MP4, WebM, MOV, MKV, AVI, WMV, FLV, OGV, 3GP, MPEG, and TS can be selected;
+actual playback depends on the codecs
 supported by the browser, with MP4 (H.264) and WebM working in the most browsers.
 Available GIF frame rates are limited to the source video's estimated frame rate.
+The preview loops by default; uncheck **Loop preview** to stop at the trim point,
+or use **Stop preview** to pause it immediately.
 The last selected resolution, color quality, and frame rate are remembered in
 this browser. Check **Save generated GIF in my local gallery** to keep a GIF in
 this browser's local storage; clearing this site's browser data may delete saved
-GIFs. Use **Clear gallery** to remove them.
+GIFs. Use **Clear gallery** to remove them. Click a saved GIF thumbnail to
+preview it in a popup. New GIFs open in the same popup with a download link;
+the support prompt appears there too unless you previously dismissed it. Close
+the popup with its close button, **Escape**, or by clicking the backdrop. The
+checkbox choice is stored locally.
+
+### Advanced: remote video URLs
+
+For a direct video URL, use a public URL to the video file itself (not a page).
+The video host must return an `Access-Control-Allow-Origin` header that permits
+the deployed app's origin (`https://ojczeo.github.io` for this repository; use
+your own published origin for a fork). The app downloads the file in the browser,
+up to 500 MB; no proxy is needed.
+
+For a video page, choose **Video page (yt-dlp)** and configure an HTTPS CORS
+proxy that allows the app's origin. Use **Check proxy** before downloading. The
+proxy relays requests and can see submitted links, so only use one you trust.
+See the [yt-dlp-wasm proxy setup instructions](https://github.com/Project516/yt-dlp-wasm/tree/master/packages/cors-proxy).
 
 The interface uses Tailwind CSS. Its compiled stylesheet is checked in so
 GitHub Pages can serve the site without a build step. To rebuild it after

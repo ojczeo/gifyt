@@ -26,7 +26,18 @@ const elements = {
   youtubeNote: document.querySelector("#youtube-note"),
   editor: document.querySelector("#editor"),
   video: document.querySelector("#video"),
+  showVideoProperties: document.querySelector("#show-video-properties"),
+  videoPropertiesDialog: document.querySelector("#video-properties-dialog"),
+  videoPropertySource: document.querySelector("#video-property-source"),
+  videoPropertyName: document.querySelector("#video-property-name"),
+  videoPropertyType: document.querySelector("#video-property-type"),
+  videoPropertySize: document.querySelector("#video-property-size"),
+  videoPropertyDimensions: document.querySelector("#video-property-dimensions"),
+  videoPropertyDuration: document.querySelector("#video-property-duration"),
+  videoPropertyFps: document.querySelector("#video-property-fps"),
   playPreview: document.querySelector("#play-preview"),
+  stopPreview: document.querySelector("#stop-preview"),
+  loopPreview: document.querySelector("#loop-preview"),
   setStart: document.querySelector("#set-start"),
   setEnd: document.querySelector("#set-end"),
   start: document.querySelector("#start-time"),
@@ -54,12 +65,20 @@ const elements = {
   resultDetails: document.querySelector("#result-details"),
   download: document.querySelector("#download-link"),
   error: document.querySelector("#error-message"),
+  gifPreviewDialog: document.querySelector("#gif-preview-dialog"),
+  gifPreviewDialogImage: document.querySelector("#gif-preview-dialog-image"),
+  gifPreviewDialogDetails: document.querySelector("#gif-preview-dialog-details"),
+  gifPreviewDialogDownload: document.querySelector("#gif-preview-dialog-download"),
+  supportPromptContent: document.querySelector("#support-prompt-content"),
+  supportDontShow: document.querySelector("#support-dont-show"),
+  supportPreferenceStatus: document.querySelector("#support-preference-status"),
   corsNotice: document.querySelector("#cors-notice"),
   corsDetail: document.querySelector("#cors-detail"),
 };
 
 const MAX_CLIP_SECONDS = 30;
 const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
+const SUPPORT_PROMPT_STORAGE_KEY = "gifyt-support-prompt-hidden";
 const VIDEO_FILE_EXTENSIONS = new Set([
   "mp4", "m4v", "mov", "webm", "mkv", "avi", "wmv", "flv", "ogv", "ogg",
   "3gp", "3g2", "3gpp", "3gp2", "mpg", "mpeg", "mpe", "mpv", "m1v", "m2v",
@@ -85,9 +104,12 @@ const YTDLP_MODULE_URL = "https://cdn.jsdelivr.net/npm/@project516/yt-dlp-wasm@0
 const colorSchemePreference = window.matchMedia("(prefers-color-scheme: dark)");
 const presetControls = [elements.resolution, elements.quality, elements.fps];
 let activeVideoUrl = null;
+let videoSourceInfo = null;
 let gifUrl = null;
+let gifPreviewObjectUrl = null;
 let galleryObjectUrls = [];
 let sourceFps = null;
+let sourceFpsEstimated = false;
 let fpsDetectionToken = 0;
 let loading = false;
 
@@ -127,11 +149,71 @@ function isVideoFile(file) {
   return file.type.startsWith("video/") || VIDEO_FILE_EXTENSIONS.has(extension);
 }
 
-function createVideoFileUrl(file) {
+function getVideoFileType(file) {
   const extension = file.name.split(".").pop()?.toLowerCase();
-  const type = file.type.startsWith("video/") ? file.type : VIDEO_MIME_TYPES.get(extension) || file.type;
+  return file.type.startsWith("video/") ? file.type : VIDEO_MIME_TYPES.get(extension) || file.type;
+}
+
+function createVideoFileUrl(file) {
+  const type = getVideoFileType(file);
   const videoFile = type === file.type ? file : new Blob([file], { type });
   return URL.createObjectURL(videoFile);
+}
+
+function getFilenameFromUrl(url) {
+  const pathName = new URL(url).pathname.split("/").pop();
+  if (!pathName) return "Remote video";
+  try {
+    return decodeURIComponent(pathName);
+  } catch {
+    return pathName;
+  }
+}
+
+function formatFileSize(bytes) {
+  if (!Number.isFinite(bytes) || bytes < 0) return "Unavailable";
+  if (bytes < 1024) return `${bytes} bytes`;
+  const units = ["KB", "MB", "GB"];
+  const unitIndex = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)) - 1, units.length - 1);
+  return `${(bytes / (1024 ** (unitIndex + 1))).toFixed(1)} ${units[unitIndex]}`;
+}
+
+function updateVideoProperties() {
+  elements.videoPropertySource.textContent = videoSourceInfo?.source || "Unavailable";
+  elements.videoPropertyName.textContent = videoSourceInfo?.name || "Unavailable";
+  elements.videoPropertyType.textContent = videoSourceInfo?.type || "Unavailable";
+  elements.videoPropertySize.textContent = formatFileSize(videoSourceInfo?.size);
+  elements.videoPropertyDimensions.textContent = elements.video.videoWidth && elements.video.videoHeight
+    ? `${elements.video.videoWidth} × ${elements.video.videoHeight} px`
+    : "Unavailable";
+  elements.videoPropertyDuration.textContent = Number.isFinite(elements.video.duration)
+    ? `${elements.video.duration.toFixed(2)} sec`
+    : "Unavailable";
+  elements.videoPropertyFps.textContent = sourceFpsEstimated
+    ? `~${sourceFps.toFixed(1)} FPS (estimated)`
+    : "Unavailable";
+}
+
+function shouldShowSupportPrompt() {
+  try {
+    return localStorage.getItem(SUPPORT_PROMPT_STORAGE_KEY) !== "true";
+  } catch {
+    elements.supportPreferenceStatus.textContent = "This preference cannot be saved in this browser.";
+    return true;
+  }
+}
+
+function openGifPreview(blob, filename, details, includeSupport = false) {
+  if (gifPreviewObjectUrl) URL.revokeObjectURL(gifPreviewObjectUrl);
+  gifPreviewObjectUrl = URL.createObjectURL(blob);
+  elements.gifPreviewDialogImage.src = gifPreviewObjectUrl;
+  elements.gifPreviewDialogDetails.textContent = details;
+  elements.gifPreviewDialogDownload.href = gifPreviewObjectUrl;
+  elements.gifPreviewDialogDownload.download = filename;
+  const showSupport = includeSupport && shouldShowSupportPrompt();
+  elements.supportPromptContent.hidden = !showSupport;
+  elements.gifPreviewDialog.classList.toggle("has-support", showSupport);
+  elements.gifPreviewDialog.showModal();
 }
 
 function configureFpsOptions(maxFps) {
@@ -346,11 +428,13 @@ function updateClipState() {
   elements.duration.textContent = `${Number.isFinite(clipDuration) && clipDuration > 0 ? clipDuration.toFixed(1) : "0.0"} SEC`;
   elements.create.disabled = loading || !hasValidClip();
   elements.playPreview.disabled = loading || !hasValidClip();
+  elements.stopPreview.disabled = loading || elements.video.paused || !hasValidClip();
 }
 
-function loadVideo(url, { crossOrigin = true } = {}) {
+function loadVideo(url, { crossOrigin = true, sourceInfo = null } = {}) {
   fpsDetectionToken += 1;
   sourceFps = null;
+  sourceFpsEstimated = false;
   elements.fps.disabled = true;
   elements.fpsSourceHint.textContent = "Checking the video's frame rate…";
   configureFpsOptions(Number.POSITIVE_INFINITY);
@@ -374,6 +458,7 @@ function loadVideo(url, { crossOrigin = true } = {}) {
   elements.youtubeNote.hidden = true;
   elements.editor.hidden = true;
   elements.create.disabled = true;
+  videoSourceInfo = sourceInfo;
   elements.video.pause();
   elements.video.removeAttribute("src");
   elements.video.load();
@@ -464,7 +549,15 @@ async function downloadVideo(url) {
     elements.progress.textContent = "100%";
     elements.progressPercent.textContent = "100%";
     elements.status.textContent = "Video downloaded. Preparing preview…";
-    loadVideo(URL.createObjectURL(blob), { crossOrigin: false });
+    loadVideo(URL.createObjectURL(blob), {
+      crossOrigin: false,
+      sourceInfo: {
+        source: "Direct video URL",
+        name: getFilenameFromUrl(parsedUrl.href),
+        type: contentType || "Unknown",
+        size: blob.size,
+      },
+    });
   } catch (error) {
     setBusy(false);
     elements.progressArea.hidden = true;
@@ -626,7 +719,15 @@ async function downloadPlatformVideo(url) {
     elements.progress.value = 100;
     elements.progressPercent.textContent = "100%";
     elements.status.textContent = "Video downloaded. Preparing preview…";
-    loadVideo(URL.createObjectURL(videoBlob), { crossOrigin: false });
+    loadVideo(URL.createObjectURL(videoBlob), {
+      crossOrigin: false,
+      sourceInfo: {
+        source: "Video page (yt-dlp)",
+        name: info.title || "Video page download",
+        type: file.mimeType || (info.ext && VIDEO_MIME_TYPES.get(info.ext)) || "Unknown",
+        size: videoBlob.size,
+      },
+    });
   } catch (error) {
     ytdlp?.terminate();
     setBusy(false);
@@ -648,6 +749,12 @@ elements.urlKind.addEventListener("change", () => {
   elements.youtubeNote.hidden = true;
   clearError();
 });
+const remoteUrlGuide = document.querySelector("#advanced-remote-urls");
+if (window.location.hash === "#advanced-remote-urls") {
+  setSourceTab("url");
+  remoteUrlGuide.open = true;
+  window.requestAnimationFrame(() => remoteUrlGuide.scrollIntoView({ block: "start" }));
+}
 elements.proxyCheck.addEventListener("click", checkProxyCors);
 
 elements.fileInput.addEventListener("change", () => {
@@ -659,7 +766,15 @@ elements.fileInput.addEventListener("change", () => {
     return;
   }
   elements.youtubeNote.hidden = true;
-  loadVideo(createVideoFileUrl(file), { crossOrigin: false });
+  loadVideo(createVideoFileUrl(file), {
+    crossOrigin: false,
+    sourceInfo: {
+      source: "Local file",
+      name: file.name,
+      type: getVideoFileType(file) || "Unknown",
+      size: file.size,
+    },
+  });
 });
 
 elements.urlForm.addEventListener("submit", (event) => {
@@ -706,7 +821,15 @@ dropTarget.addEventListener("drop", (event) => {
   }
   elements.fileInput.value = "";
   setSourceTab("file");
-  loadVideo(createVideoFileUrl(file), { crossOrigin: false });
+  loadVideo(createVideoFileUrl(file), {
+    crossOrigin: false,
+    sourceInfo: {
+      source: "Local file",
+      name: file.name,
+      type: getVideoFileType(file) || "Unknown",
+      size: file.size,
+    },
+  });
 });
 
 elements.video.addEventListener("loadedmetadata", () => {
@@ -717,27 +840,38 @@ elements.video.addEventListener("loadedmetadata", () => {
   elements.progressArea.hidden = true;
   setBusy(false);
   updateClipState();
+  updateVideoProperties();
 
   measureSourceFps(elements.video.currentSrc, elements.video.crossOrigin).then((measuredFps) => {
     if (detectionToken !== fpsDetectionToken) return;
     if (Number.isFinite(measuredFps) && measuredFps > 0) {
       sourceFps = measuredFps;
+      sourceFpsEstimated = true;
       elements.fpsSourceHint.textContent = `Estimated source: ${sourceFps.toFixed(1)} FPS. Available rates are capped at this estimate.`;
     } else {
       sourceFps = 1;
+      sourceFpsEstimated = false;
       elements.fpsSourceHint.textContent = "Could not estimate the source frame rate; limited to 1 FPS.";
     }
     configureFpsOptions(sourceFps);
     setBusy(false);
     updateClipState();
+    updateVideoProperties();
   }).catch((error) => {
     if (detectionToken !== fpsDetectionToken) return;
     sourceFps = 1;
+    sourceFpsEstimated = false;
     elements.fpsSourceHint.textContent = `Could not estimate the source frame rate; limited to 1 FPS. ${error.message || ""}`.trim();
     configureFpsOptions(sourceFps);
     setBusy(false);
     updateClipState();
+    updateVideoProperties();
   });
+});
+
+elements.showVideoProperties.addEventListener("click", () => {
+  updateVideoProperties();
+  elements.videoPropertiesDialog.showModal();
 });
 
 elements.video.addEventListener("error", () => {
@@ -754,7 +888,12 @@ elements.video.addEventListener("error", () => {
 
 elements.video.addEventListener("timeupdate", () => {
   if (!elements.video.paused && elements.video.currentTime >= Number(elements.end.value)) {
-    elements.video.currentTime = Number(elements.start.value);
+    if (elements.loopPreview.checked) {
+      elements.video.currentTime = Number(elements.start.value);
+    } else {
+      elements.video.pause();
+      elements.video.currentTime = Number(elements.end.value);
+    }
   }
 });
 
@@ -788,6 +927,22 @@ elements.playPreview.addEventListener("click", () => {
       : error.message || "The video preview could not be played.");
   });
 });
+elements.stopPreview.addEventListener("click", () => elements.video.pause());
+elements.video.addEventListener("play", updateClipState);
+elements.video.addEventListener("pause", updateClipState);
+elements.supportDontShow.addEventListener("change", () => {
+  try {
+    if (elements.supportDontShow.checked) {
+      localStorage.setItem(SUPPORT_PROMPT_STORAGE_KEY, "true");
+      elements.supportPreferenceStatus.textContent = "Saved. The prompt will stay hidden until this app's local data is cleared.";
+    } else {
+      localStorage.removeItem(SUPPORT_PROMPT_STORAGE_KEY);
+      elements.supportPreferenceStatus.textContent = "The prompt may appear after your next GIF.";
+    }
+  } catch {
+    elements.supportPreferenceStatus.textContent = "Could not save this preference; the prompt may appear again.";
+  }
+});
 
 for (const control of presetControls) {
   control.addEventListener("change", () => {
@@ -807,6 +962,73 @@ for (const input of [elements.start, elements.end]) {
     clearResult();
   });
 }
+
+function setBothClipPointsAtPlayhead() {
+  if (!Number.isFinite(elements.video.currentTime) || !Number.isFinite(elements.video.duration)) return;
+  const timestamp = Math.max(
+    0,
+    Math.min(
+      Math.round(elements.video.currentTime * 10),
+      Math.floor(elements.video.duration * 10),
+    ),
+  ) / 10;
+  elements.start.value = timestamp.toFixed(1);
+  elements.end.value = timestamp.toFixed(1);
+  updateClipState();
+  clearError();
+  clearResult();
+}
+
+document.addEventListener("keydown", (event) => {
+  if (event.altKey || event.ctrlKey || event.metaKey || document.querySelector("dialog[open]")) return;
+  if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable='true']")) return;
+
+  const shortcut = event.key.toLowerCase();
+  const isArrow = event.key === "ArrowLeft" || event.key === "ArrowRight";
+  const isLetterShortcut = !event.shiftKey && ["e", "s", "d", "p", "l"].includes(shortcut);
+  if (!isArrow && !isLetterShortcut) return;
+  if (!elements.video.src) return;
+
+  if (isLetterShortcut) {
+    event.preventDefault();
+    switch (shortcut) {
+      case "e":
+        elements.setEnd.click();
+        break;
+      case "s":
+        elements.setStart.click();
+        break;
+      case "d":
+        setBothClipPointsAtPlayhead();
+        break;
+      case "p":
+        if (elements.video.paused || elements.video.ended) elements.playPreview.click();
+        else elements.video.pause();
+        break;
+      case "l":
+        elements.loopPreview.click();
+        break;
+    }
+    return;
+  }
+
+  if (!Number.isFinite(elements.video.duration) || elements.video.duration <= 0) return;
+  event.preventDefault();
+  const direction = event.key === "ArrowLeft" ? -1 : 1;
+  const input = event.shiftKey ? elements.end : elements.start;
+  const other = event.shiftKey ? elements.start : elements.end;
+  const current = Math.round(Number(input.value) * 10);
+  const otherTime = Math.round(Number(other.value) * 10);
+  const max = Math.floor(elements.video.duration * 10);
+  const lower = event.shiftKey ? otherTime + 1 : 0;
+  const upper = event.shiftKey ? max : otherTime - 1;
+  if (!Number.isFinite(current) || !Number.isFinite(otherTime) || lower > upper) return;
+  const next = Math.min(upper, Math.max(lower, current + direction));
+
+  if (next === current) return;
+  input.value = (next / 10).toFixed(1);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+});
 
 function waitForSeek(video, time) {
   if (Math.abs(video.currentTime - time) < 0.001) return Promise.resolve();
@@ -842,6 +1064,16 @@ function releaseGalleryObjectUrls() {
   galleryObjectUrls = [];
 }
 
+elements.gifPreviewDialog.addEventListener("click", (event) => {
+  if (event.target === elements.gifPreviewDialog) elements.gifPreviewDialog.close();
+});
+elements.gifPreviewDialog.addEventListener("close", () => {
+  elements.gifPreviewDialogImage.removeAttribute("src");
+  elements.gifPreviewDialogDownload.removeAttribute("href");
+  if (gifPreviewObjectUrl) URL.revokeObjectURL(gifPreviewObjectUrl);
+  gifPreviewObjectUrl = null;
+});
+
 async function renderGallery() {
   releaseGalleryObjectUrls();
   const gifs = await listGalleryGifs();
@@ -870,6 +1102,20 @@ async function renderGallery() {
     image.alt = `Saved GIF ${index + 1}`;
     image.loading = "lazy";
 
+    const preview = document.createElement("button");
+    preview.type = "button";
+    preview.className = "gallery-preview-button";
+    preview.setAttribute("aria-label", `Preview saved GIF ${index + 1}`);
+    preview.append(image);
+    const downloadFilename = `gifyt-${created.toISOString().replace(/[:.]/g, "-")}.gif`;
+    preview.addEventListener("click", () => {
+      openGifPreview(
+        gif.blob,
+        downloadFilename,
+        `${gif.width} × ${gif.height} px · ${(gif.blob.size / 1024).toFixed(0)} KB · ${dateFormatter.format(created)}`,
+      );
+    });
+
     const details = document.createElement("div");
     details.className = "gallery-card-details";
     const date = document.createElement("span");
@@ -881,10 +1127,10 @@ async function renderGallery() {
     const download = document.createElement("a");
     download.className = "button button-secondary";
     download.href = objectUrl;
-    download.download = `gifyt-${created.toISOString().replace(/[:.]/g, "-")}.gif`;
+    download.download = downloadFilename;
     download.textContent = "Download GIF";
 
-    card.append(image, details, download);
+    card.append(preview, details, download);
     elements.galleryGrid.append(card);
   }
   setGalleryStatus("");
@@ -971,6 +1217,7 @@ async function createGif() {
     elements.progress.value = 100;
     elements.progress.textContent = "100%";
     elements.progressPercent.textContent = "100%";
+    openGifPreview(blob, "gifyt.gif", elements.resultDetails.textContent, true);
 
     if (saveToGallery) {
       try {

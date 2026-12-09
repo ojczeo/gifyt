@@ -7,10 +7,21 @@ const elements = {
   error: document.querySelector("#error-message"),
   editor: document.querySelector("#editor"),
   video: document.querySelector("#video"),
+  showVideoProperties: document.querySelector("#show-video-properties"),
+  videoPropertiesDialog: document.querySelector("#video-properties-dialog"),
+  videoPropertySource: document.querySelector("#video-property-source"),
+  videoPropertyName: document.querySelector("#video-property-name"),
+  videoPropertyType: document.querySelector("#video-property-type"),
+  videoPropertySize: document.querySelector("#video-property-size"),
+  videoPropertyDimensions: document.querySelector("#video-property-dimensions"),
+  videoPropertyDuration: document.querySelector("#video-property-duration"),
+  videoPropertyFps: document.querySelector("#video-property-fps"),
   start: document.querySelector("#start-time"),
   end: document.querySelector("#end-time"),
   duration: document.querySelector("#duration-label"),
   playPreview: document.querySelector("#play-preview"),
+  stopPreview: document.querySelector("#stop-preview"),
+  loopPreview: document.querySelector("#loop-preview"),
   setStart: document.querySelector("#set-start"),
   setEnd: document.querySelector("#set-end"),
   resolution: document.querySelector("#resolution"),
@@ -26,14 +37,24 @@ const elements = {
   gifPreview: document.querySelector("#gif-preview"),
   resultDetails: document.querySelector("#result-details"),
   download: document.querySelector("#download-link"),
+  gifPreviewDialog: document.querySelector("#gif-preview-dialog"),
+  gifPreviewDialogImage: document.querySelector("#gif-preview-dialog-image"),
+  gifPreviewDialogDetails: document.querySelector("#gif-preview-dialog-details"),
+  gifPreviewDialogDownload: document.querySelector("#gif-preview-dialog-download"),
+  supportPromptContent: document.querySelector("#support-prompt-content"),
+  supportDontShow: document.querySelector("#support-dont-show"),
+  supportPreferenceStatus: document.querySelector("#support-preference-status"),
 };
 
 const MAX_CLIP_SECONDS = 30;
+const SUPPORT_PROMPT_STORAGE_KEY = "gifyt-support-prompt-hidden";
 let recorder = null;
 let captureStream = null;
 let recordedChunks = [];
 let recordedUrl = null;
+let recordedBlob = null;
 let gifUrl = null;
+let gifPreviewObjectUrl = null;
 let recordingTimer = null;
 let recordingStartedAt = 0;
 let recordedDuration = 0;
@@ -69,6 +90,52 @@ function updateClipState() {
   elements.duration.textContent = `${Number.isFinite(duration) && duration > 0 ? duration.toFixed(1) : "0.0"} SEC`;
   elements.create.disabled = encoding || !hasValidClip();
   elements.playPreview.disabled = !hasValidClip();
+  elements.stopPreview.disabled = elements.video.paused || !hasValidClip();
+}
+
+function shouldShowSupportPrompt() {
+  try {
+    return localStorage.getItem(SUPPORT_PROMPT_STORAGE_KEY) !== "true";
+  } catch {
+    elements.supportPreferenceStatus.textContent = "This preference cannot be saved in this browser.";
+    return true;
+  }
+}
+
+function openGifPreview(blob, filename, details, includeSupport = false) {
+  if (gifPreviewObjectUrl) URL.revokeObjectURL(gifPreviewObjectUrl);
+  gifPreviewObjectUrl = URL.createObjectURL(blob);
+  elements.gifPreviewDialogImage.src = gifPreviewObjectUrl;
+  elements.gifPreviewDialogDetails.textContent = details;
+  elements.gifPreviewDialogDownload.href = gifPreviewObjectUrl;
+  elements.gifPreviewDialogDownload.download = filename;
+  const showSupport = includeSupport && shouldShowSupportPrompt();
+  elements.supportPromptContent.hidden = !showSupport;
+  elements.gifPreviewDialog.classList.toggle("has-support", showSupport);
+  elements.gifPreviewDialog.showModal();
+}
+
+function formatFileSize(bytes) {
+  if (!Number.isFinite(bytes) || bytes < 0) return "Unavailable";
+  if (bytes < 1024) return `${bytes} bytes`;
+  const units = ["KB", "MB", "GB"];
+  const unitIndex = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)) - 1, units.length - 1);
+  return `${(bytes / (1024 ** (unitIndex + 1))).toFixed(1)} ${units[unitIndex]}`;
+}
+
+function updateVideoProperties() {
+  elements.videoPropertySource.textContent = "Browser-tab capture";
+  elements.videoPropertyName.textContent = "Temporary tab recording";
+  elements.videoPropertyType.textContent = recordedBlob?.type || "Unavailable";
+  elements.videoPropertySize.textContent = formatFileSize(recordedBlob?.size);
+  elements.videoPropertyDimensions.textContent = elements.video.videoWidth && elements.video.videoHeight
+    ? `${elements.video.videoWidth} × ${elements.video.videoHeight} px`
+    : "Unavailable";
+  const duration = Number.isFinite(elements.video.duration) ? elements.video.duration : recordedDuration;
+  elements.videoPropertyDuration.textContent = Number.isFinite(duration) && duration > 0
+    ? `${duration.toFixed(2)} sec`
+    : "Unavailable";
+  elements.videoPropertyFps.textContent = "Not provided by Chrome's tab-capture metadata";
 }
 
 function stopCapture() {
@@ -93,8 +160,10 @@ function finishRecording() {
   }
 
   const blob = new Blob(chunks, { type: recorder.mimeType || "video/webm" });
+  recordedBlob = blob;
   if (recordedUrl) URL.revokeObjectURL(recordedUrl);
   recordedUrl = URL.createObjectURL(blob);
+  elements.showVideoProperties.disabled = true;
   elements.video.src = recordedUrl;
   elements.video.load();
   elements.captureStatus.textContent = `Capture ready · ${(blob.size / (1024 * 1024)).toFixed(1)} MB. Trim your clip below.`;
@@ -253,6 +322,7 @@ async function createGif() {
     elements.status.textContent = "Your GIF is ready.";
     elements.progress.value = 100;
     elements.progressPercent.textContent = "100%";
+    openGifPreview(blob, "gifyt.gif", elements.resultDetails.textContent, true);
   } catch (error) {
     showError(error.message || "Something went wrong while creating your GIF.");
     elements.status.textContent = "Couldn't create this GIF.";
@@ -270,16 +340,27 @@ elements.fps.addEventListener("change", () => {
   elements.fpsLabel.textContent = `${elements.fps.value} frames / sec`;
 });
 elements.video.addEventListener("loadedmetadata", () => {
+  elements.showVideoProperties.disabled = false;
   elements.start.value = "0";
   const duration = Number.isFinite(elements.video.duration)
     ? Math.min(elements.video.duration, recordedDuration)
     : recordedDuration;
   elements.end.value = (Math.floor(duration * 10) / 10).toFixed(1);
   updateClipState();
+  updateVideoProperties();
+});
+elements.showVideoProperties.addEventListener("click", () => {
+  updateVideoProperties();
+  elements.videoPropertiesDialog.showModal();
 });
 elements.video.addEventListener("timeupdate", () => {
   if (!elements.video.paused && elements.video.currentTime >= Number(elements.end.value)) {
-    elements.video.currentTime = Number(elements.start.value);
+    if (elements.loopPreview.checked) {
+      elements.video.currentTime = Number(elements.start.value);
+    } else {
+      elements.video.pause();
+      elements.video.currentTime = Number(elements.end.value);
+    }
   }
 });
 elements.setStart.addEventListener("click", () => {
@@ -314,6 +395,31 @@ elements.playPreview.addEventListener("click", () => {
   elements.video.currentTime = Number(elements.start.value);
   elements.video.play().catch((error) => showError(error.message || "The video preview could not be played."));
 });
+elements.stopPreview.addEventListener("click", () => elements.video.pause());
+elements.video.addEventListener("play", updateClipState);
+elements.video.addEventListener("pause", updateClipState);
+elements.supportDontShow.addEventListener("change", () => {
+  try {
+    if (elements.supportDontShow.checked) {
+      localStorage.setItem(SUPPORT_PROMPT_STORAGE_KEY, "true");
+      elements.supportPreferenceStatus.textContent = "Saved. The prompt will stay hidden until this app's local data is cleared.";
+    } else {
+      localStorage.removeItem(SUPPORT_PROMPT_STORAGE_KEY);
+      elements.supportPreferenceStatus.textContent = "The prompt may appear after your next GIF.";
+    }
+  } catch {
+    elements.supportPreferenceStatus.textContent = "Could not save this preference; the prompt may appear again.";
+  }
+});
+elements.gifPreviewDialog.addEventListener("click", (event) => {
+  if (event.target === elements.gifPreviewDialog) elements.gifPreviewDialog.close();
+});
+elements.gifPreviewDialog.addEventListener("close", () => {
+  elements.gifPreviewDialogImage.removeAttribute("src");
+  elements.gifPreviewDialogDownload.removeAttribute("href");
+  if (gifPreviewObjectUrl) URL.revokeObjectURL(gifPreviewObjectUrl);
+  gifPreviewObjectUrl = null;
+});
 for (const input of [elements.start, elements.end]) {
   input.addEventListener("input", () => {
     const timestamp = Number(input.value);
@@ -325,6 +431,74 @@ for (const input of [elements.start, elements.end]) {
     updateClipState();
   });
 }
+function setBothClipPointsAtPlayhead() {
+  const duration = Number.isFinite(elements.video.duration) ? elements.video.duration : recordedDuration;
+  if (!Number.isFinite(elements.video.currentTime) || !Number.isFinite(duration)) return;
+  const timestamp = Math.max(
+    0,
+    Math.min(
+      Math.round(elements.video.currentTime * 10),
+      Math.floor(duration * 10),
+    ),
+  ) / 10;
+  elements.start.value = timestamp.toFixed(1);
+  elements.end.value = timestamp.toFixed(1);
+  updateClipState();
+  clearError();
+  clearResult();
+}
+
+document.addEventListener("keydown", (event) => {
+  if (event.altKey || event.ctrlKey || event.metaKey || document.querySelector("dialog[open]")) return;
+  if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable='true']")) return;
+
+  const shortcut = event.key.toLowerCase();
+  const isArrow = event.key === "ArrowLeft" || event.key === "ArrowRight";
+  const isLetterShortcut = !event.shiftKey && ["e", "s", "d", "p", "l"].includes(shortcut);
+  if (!isArrow && !isLetterShortcut) return;
+  if (!elements.video.src) return;
+
+  if (isLetterShortcut) {
+    event.preventDefault();
+    switch (shortcut) {
+      case "e":
+        elements.setEnd.click();
+        break;
+      case "s":
+        elements.setStart.click();
+        break;
+      case "d":
+        setBothClipPointsAtPlayhead();
+        break;
+      case "p":
+        if (elements.video.paused || elements.video.ended) elements.playPreview.click();
+        else elements.video.pause();
+        break;
+      case "l":
+        elements.loopPreview.click();
+        break;
+    }
+    return;
+  }
+
+  const duration = Number.isFinite(elements.video.duration) ? elements.video.duration : recordedDuration;
+  if (!Number.isFinite(duration) || duration <= 0) return;
+  event.preventDefault();
+  const direction = event.key === "ArrowLeft" ? -1 : 1;
+  const input = event.shiftKey ? elements.end : elements.start;
+  const other = event.shiftKey ? elements.start : elements.end;
+  const current = Math.round(Number(input.value) * 10);
+  const otherTime = Math.round(Number(other.value) * 10);
+  const max = Math.floor(duration * 10);
+  const lower = event.shiftKey ? otherTime + 1 : 0;
+  const upper = event.shiftKey ? max : otherTime - 1;
+  if (!Number.isFinite(current) || !Number.isFinite(otherTime) || lower > upper) return;
+  const next = Math.min(upper, Math.max(lower, current + direction));
+
+  if (next === current) return;
+  input.value = (next / 10).toFixed(1);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+});
 
 window.addEventListener("beforeunload", () => {
   clearInterval(recordingTimer);

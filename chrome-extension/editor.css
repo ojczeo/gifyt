@@ -265,6 +265,7 @@ video {
 
 .timeline-markers {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 12px;
 }
@@ -282,6 +283,24 @@ video {
 .timeline-marker:disabled {
   cursor: not-allowed;
   opacity: 0.4;
+}
+
+.loop-preview-field,
+.support-dismiss-field {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 10px;
+  color: var(--foreground);
+  font-size: 13px;
+}
+
+.loop-preview-field input,
+.support-dismiss-field input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--accent);
 }
 
 .clip-fields {
@@ -345,6 +364,204 @@ video {
 
 .clip-hint {
   margin-top: 9px;
+}
+
+.video-properties-button {
+  margin-left: auto;
+}
+
+.video-properties-dialog {
+  width: min(90vw, 480px);
+  max-width: calc(100% - 32px);
+  max-height: 85vh;
+  overflow-y: auto;
+  margin: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--background);
+  padding: 22px;
+  color: var(--foreground);
+  box-shadow: 0 22px 70px rgb(0 0 0 / 40%);
+}
+
+.video-properties-dialog::backdrop {
+  background: rgb(0 0 0 / 65%);
+}
+
+.dialog-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.dialog-heading h2 {
+  margin-top: 8px;
+}
+
+.dialog-close {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--raised);
+  color: var(--foreground);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.dialog-note {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.video-properties-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.video-properties-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  align-items: baseline;
+  gap: 14px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+}
+
+.video-properties-row dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.video-properties-row dd {
+  overflow-wrap: anywhere;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.gif-preview-dialog {
+  width: min(94vw, 960px);
+  max-width: calc(100% - 32px);
+  max-height: 90vh;
+  overflow-y: auto;
+  margin: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 22px;
+  color: var(--foreground);
+  box-shadow: 0 22px 70px rgb(0 0 0 / 40%);
+}
+
+.gif-preview-dialog::backdrop {
+  background: rgb(0 0 0 / 65%);
+}
+
+.gif-preview-image {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 65vh;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 6px;
+  background: #000;
+  object-fit: contain;
+}
+
+.gif-preview-dialog.has-support .gif-preview-image {
+  max-height: 42vh;
+}
+
+.gif-preview-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.gif-preview-actions .field-hint {
+  margin: 0;
+}
+
+.gif-preview-support {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+.support-copy {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.coffee-button-link {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.coffee-button-image {
+  display: block;
+  width: min(100%, 220px);
+  height: auto;
+}
+
+.gif-preview-support .field-hint {
+  margin-top: 10px;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.gif-preview-support .support-dismiss-field + .field-hint {
+  margin-top: 10px;
+}
+
+.remote-url-guide {
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 2%);
+  padding: 12px;
+}
+
+.remote-url-guide summary {
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.remote-url-guide-content {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.remote-url-guide-content p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.remote-url-guide-content a {
+  color: var(--accent);
+  font-size: 12px;
+  text-underline-offset: 3px;
 }
 
 .divider {
@@ -461,6 +678,19 @@ footer {
   .capture-actions {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .gif-preview-dialog {
+    padding: 17px;
+  }
+
+  .gif-preview-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .gif-preview-actions .button {
+    width: 100%;
   }
 
   .clip-fields {

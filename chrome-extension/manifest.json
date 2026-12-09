@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "gifyt — make a moment move",
-  "version": "1.0.0",
-  "description": "Turn a moment from the current browser tab into a GIF.",
+  "version": "1.0.5",
+  "description": "Capture browser-tab video as watermark-free GIFs. No account needed; captures stay on your device.",
   "action": {
     "default_title": "Create a GIF from a browser tab"
   },

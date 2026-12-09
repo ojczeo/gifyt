@@ -267,6 +267,30 @@ h2 {
   @apply mt-0;
 }
 
+.remote-url-guide {
+  @apply mt-4 rounded-md border border-line bg-foreground/[0.01] p-3;
+}
+
+.remote-url-guide summary {
+  @apply cursor-pointer text-sm font-semibold text-foreground;
+}
+
+.remote-url-guide-content {
+  @apply mt-3 grid gap-2;
+}
+
+.remote-url-guide-content h3 {
+  @apply m-0 text-sm font-semibold;
+}
+
+.remote-url-guide-content p {
+  @apply m-0 text-sm leading-[1.6] text-muted;
+}
+
+.remote-url-guide-content a {
+  @apply text-accent underline underline-offset-2;
+}
+
 .button {
   @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-[17px] rounded-md border-0 px-5 text-base font-semibold no-underline transition;
 }
@@ -316,7 +340,7 @@ video {
 }
 
 .timeline-markers {
-  @apply mt-3 flex justify-end gap-2;
+  @apply mt-3 flex flex-wrap items-center justify-start gap-2;
 }
 
 .timeline-marker {
@@ -331,8 +355,56 @@ video {
   @apply cursor-not-allowed opacity-40;
 }
 
+.loop-preview-field {
+  @apply mt-2;
+}
+
 .video-badge {
   @apply absolute top-[10px] left-[10px] rounded-[3px] border border-white/15 bg-black/75 px-[7px] py-[5px] text-xs tracking-[0.6px] text-lime-100 pointer-events-none;
+}
+
+.video-properties-button {
+  margin-left: auto;
+}
+
+.video-properties-dialog {
+  @apply m-auto max-h-[85vh] w-[min(90vw,480px)] overflow-y-auto rounded-lg border border-line bg-background p-5 text-foreground shadow-2xl;
+}
+
+.video-properties-dialog::backdrop {
+  @apply bg-black/60;
+}
+
+.dialog-heading {
+  @apply mb-4 flex items-start justify-between gap-4;
+}
+
+.dialog-heading h2 {
+  @apply mt-1;
+}
+
+.dialog-heading .step-label {
+  @apply m-0;
+}
+
+.dialog-close {
+  @apply grid size-11 flex-none place-items-center rounded-md border border-line bg-raised text-xl text-foreground;
+}
+
+.video-properties-list {
+  @apply m-0 grid gap-3;
+}
+
+.video-properties-row {
+  @apply grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] items-baseline gap-4 border-b border-line pb-2;
+}
+
+.video-properties-row dt {
+  @apply text-sm text-muted;
+}
+
+.video-properties-row dd {
+  @apply m-0 break-all text-right text-sm font-medium;
 }
 
 .clip-fields {
@@ -508,6 +580,19 @@ footer a {
   @apply block aspect-video w-full rounded-md bg-black object-contain;
 }
 
+.gallery-preview-button {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: zoom-in;
+}
+
+.gallery-preview-button:focus-visible {
+  @apply outline-2 outline-offset-2 outline-accent;
+}
+
 .gallery-card-details {
   @apply mt-3 flex items-center justify-between gap-2 text-sm text-muted;
 }
@@ -521,7 +606,7 @@ footer a {
 }
 
 .coffee-float {
-  @apply fixed right-5 bottom-5 z-20 grid size-14 place-items-center rounded-full bg-accent text-background shadow-lg transition-transform;
+  @apply fixed right-5 bottom-5 z-20 block rounded-md transition-transform;
 }
 
 .coffee-float:hover {
@@ -532,8 +617,68 @@ footer a {
   @apply outline-2 outline-offset-2 outline-accent;
 }
 
-.coffee-float svg {
-  @apply size-6;
+.coffee-float img {
+  width: 170px;
+  height: auto;
+  @apply block shadow-lg;
+}
+
+.gif-preview-dialog {
+  width: min(94vw, 960px);
+  max-width: calc(100% - 32px);
+  max-height: 90vh;
+  @apply m-auto overflow-y-auto rounded-xl border border-line bg-surface p-6 text-foreground shadow-2xl;
+}
+
+.gif-preview-dialog::backdrop {
+  @apply bg-black/60;
+}
+
+.gif-preview-image {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 65vh;
+  height: auto;
+  margin: 0 auto;
+  @apply rounded-md bg-black object-contain;
+}
+
+.gif-preview-dialog.has-support .gif-preview-image {
+  max-height: 42vh;
+}
+
+.gif-preview-actions {
+  @apply mt-4 flex items-center justify-between gap-4;
+}
+
+.gif-preview-actions .field-hint {
+  @apply m-0;
+}
+
+.gif-preview-support {
+  @apply mt-5 border-t border-line pt-4;
+}
+
+.support-copy {
+  @apply mt-0 mb-4 text-base leading-7 text-muted;
+}
+
+.coffee-button-link {
+  @apply mb-4 flex justify-center;
+}
+
+.coffee-button-image {
+  width: min(100%, 220px);
+  height: auto;
+}
+
+.support-dismiss-field {
+  @apply text-sm;
+}
+
+.gif-preview-support .field-hint {
+  @apply mt-3 text-xs leading-5;
 }
 
 [hidden] {
@@ -588,7 +733,22 @@ footer a {
   .coffee-float {
     right: max(14px, env(safe-area-inset-right));
     bottom: max(14px, env(safe-area-inset-bottom));
-    @apply size-12;
+  }
+
+  .coffee-float img {
+    width: min(42vw, 150px);
+  }
+
+  .gif-preview-dialog {
+    @apply p-[17px];
+  }
+
+  .gif-preview-actions {
+    @apply items-stretch flex-col;
+  }
+
+  .gif-preview-actions .button {
+    @apply w-full;
   }
 
   .workspace-heading {

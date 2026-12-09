@@ -11,17 +11,17 @@
     <meta name="apple-mobile-web-app-title" content="gifyt">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#10130f">
-    <meta name="description" content="Convert MP4, WebM and MOV videos to GIFs online. Trim clips, choose size and frame rate, and download free. Your files stay on your device.">
+    <meta name="description" content="Create watermark-free GIFs with no account or in-app tracking. Local MP4, WebM and MOV files stay on your device.">
     <link rel="canonical" href="https://ojczeo.github.io/gifyt/">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="en_US">
     <meta property="og:site_name" content="gifyt">
     <meta property="og:title" content="Free Video to GIF Converter | gifyt">
-    <meta property="og:description" content="Convert MP4, WebM and MOV videos to GIFs online. Trim clips and download privately from your browser.">
+    <meta property="og:description" content="Create watermark-free GIFs with no account or in-app tracking. Local MP4, WebM and MOV files stay on your device.">
     <meta property="og:url" content="https://ojczeo.github.io/gifyt/">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Free Video to GIF Converter | gifyt">
-    <meta name="twitter:description" content="Convert MP4, WebM and MOV videos to GIFs online. Trim clips and download privately from your browser.">
+    <meta name="twitter:description" content="Create watermark-free GIFs with no account or in-app tracking. Local MP4, WebM and MOV files stay on your device.">
     <title>Video to GIF Converter — Free MP4, WebM &amp; MOV | gifyt</title>
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" href="./icon.svg" type="image/svg+xml">
@@ -32,7 +32,7 @@
         "@type": "WebApplication",
         "name": "gifyt",
         "url": "https://ojczeo.github.io/gifyt/",
-        "description": "Convert MP4, WebM and MOV videos to GIFs online. Trim clips and create GIFs privately in your browser.",
+        "description": "Create watermark-free GIFs with no account or in-app tracking. Local MP4, WebM and MOV files stay on your device.",
         "applicationCategory": "MultimediaApplication",
         "inLanguage": "en",
         "isAccessibleForFree": true,
@@ -79,7 +79,7 @@
       <section class="intro">
         <p class="eyebrow">THE INTERNET'S FAVORITE LOOP</p>
         <h1>Convert video<br>to GIF<span class="accent">.</span></h1>
-        <p class="intro-copy">Trim a video and make it a GIF.<br>Use MP4, WebM, MOV, MKV, AVI, or another browser-supported format.</p>
+        <p class="intro-copy">Make a GIF without a watermark, account, or in-app tracking.<br>Local files are processed on your device.<br>Use MP4, WebM, MOV, MKV, AVI, or another browser-supported format.</p>
       </section>
 
       <section class="workspace" aria-label="GIF creator">
@@ -121,6 +121,15 @@
           </label>
           <p id="direct-url-hint" class="field-hint">Use a direct video file URL. It will be downloaded into this browser before conversion. The video host must allow CORS; downloads are limited to 500 MB.</p>
           <p id="page-url-hint" class="field-hint" hidden>yt-dlp runs in your browser and supports many video sites. The first use loads its runtime (about 30 MB); use a modern browser with JSPI support.</p>
+          <details id="advanced-remote-urls" class="remote-url-guide">
+            <summary>Remote video URL setup guide</summary>
+            <div class="remote-url-guide-content">
+              <h3>Direct video file</h3>
+              <p>Use a public link to the video file itself, not a webpage. The video server must allow this site's origin with an <code>Access-Control-Allow-Origin</code> response header. For this deployment, allow <code>https://ojczeo.github.io</code>; if you host your own copy, allow its published origin. The app downloads the file into your browser (up to 500 MB), so no proxy is needed.</p>
+              <h3>Video page</h3>
+              <p>Select “Video page (yt-dlp)”, enter a supported page URL, and provide an HTTPS CORS proxy configured to allow this site's origin. Use <strong>Check proxy</strong> before downloading. The proxy relays requests and can see submitted links, so use one you trust. <a href="https://github.com/Project516/yt-dlp-wasm/tree/master/packages/cors-proxy" target="_blank" rel="noreferrer">Read the proxy setup instructions</a>.</p>
+            </div>
+          </details>
           <div id="yt-dlp-settings" class="yt-dlp-settings" hidden>
             <label class="setting-field" for="proxy-url">
               <span>CORS PROXY URL</span>
@@ -148,11 +157,17 @@
             <video id="video" controls playsinline preload="metadata"></video>
             <span class="video-badge">LIVE PREVIEW</span>
           </div>
-          <div class="timeline-markers" role="group" aria-label="Video preview and GIF trim controls">
+          <div class="timeline-markers" role="group" aria-label="Video preview, trim, and properties controls">
             <button id="play-preview" class="timeline-marker" type="button" aria-controls="video" disabled>Play preview</button>
+            <button id="stop-preview" class="timeline-marker" type="button" aria-controls="video" disabled>Stop preview</button>
             <button id="set-start" class="timeline-marker" type="button">Set start</button>
             <button id="set-end" class="timeline-marker" type="button">Set end</button>
+            <button id="show-video-properties" class="timeline-marker video-properties-button" type="button" aria-label="Show original video properties" title="Original video properties">Video properties</button>
           </div>
+          <label class="checkbox-field loop-preview-field" for="loop-preview">
+            <input id="loop-preview" type="checkbox" checked>
+            <span>Loop preview</span>
+          </label>
           <div class="clip-fields">
             <label class="time-field">
               <span>START <span class="time-unit">SEC</span></span>
@@ -165,8 +180,26 @@
             </label>
             <span id="duration-label" class="duration-label">0.0 SEC</span>
           </div>
-          <p class="field-hint clip-hint">Tip: use the video controls to find the moment, then set the start and end.</p>
+          <p class="field-hint clip-hint">Tip: use the video controls to find the moment, then set the start and end. ←/→ adjusts start; Shift+←/→ adjusts end by 0.1 sec. S=start, E=end, D=both, P=play/pause, L=loop.</p>
         </div>
+        <dialog id="video-properties-dialog" class="video-properties-dialog" aria-labelledby="video-properties-title">
+          <form method="dialog" class="dialog-heading">
+            <div>
+              <p class="step-label">ORIGINAL VIDEO</p>
+              <h2 id="video-properties-title">Video properties</h2>
+            </div>
+            <button class="dialog-close" type="submit" aria-label="Close dialog">×</button>
+          </form>
+          <dl class="video-properties-list">
+            <div class="video-properties-row"><dt>Source</dt><dd id="video-property-source"></dd></div>
+            <div class="video-properties-row"><dt>File name</dt><dd id="video-property-name"></dd></div>
+            <div class="video-properties-row"><dt>File type</dt><dd id="video-property-type"></dd></div>
+            <div class="video-properties-row"><dt>File size</dt><dd id="video-property-size"></dd></div>
+            <div class="video-properties-row"><dt>Dimensions</dt><dd id="video-property-dimensions"></dd></div>
+            <div class="video-properties-row"><dt>Duration</dt><dd id="video-property-duration"></dd></div>
+            <div class="video-properties-row"><dt>Frame rate</dt><dd id="video-property-fps"></dd></div>
+          </dl>
+        </dialog>
 
         <div class="divider"></div>
         <div class="workspace-heading output-heading">
@@ -255,14 +288,35 @@
 
       <p class="bottom-note">Made for the moments worth replaying<span class="accent">.</span></p>
     </main>
-    <footer><span>gifyt © 2026 · <a href="https://github.com/ojczeo/gifyt" target="_blank" rel="noreferrer">GitHub project</a></span><span>Free &amp; open source · <a href="https://buymeacoffee.com/codelaborer" target="_blank" rel="noreferrer">Buy me a coffee</a> · <a href="https://github.com/Project516/yt-dlp-wasm" target="_blank" rel="noreferrer">yt-dlp-wasm</a> (AGPL-3.0-or-later) · <a href="https://github.com/mattdesl/gifenc" target="_blank" rel="noreferrer">gifenc</a> (MIT)</span></footer>
+    <footer><span>gifyt © 2026 · <a href="https://github.com/ojczeo" target="_blank" rel="noreferrer">by ojczeo</a> · <a href="https://github.com/ojczeo/gifyt" target="_blank" rel="noreferrer">GitHub project</a></span><span>Free &amp; open source · <a href="https://buymeacoffee.com/codelaborer" target="_blank" rel="noreferrer">Buy me a coffee</a> · <a href="https://github.com/Project516/yt-dlp-wasm" target="_blank" rel="noreferrer">yt-dlp-wasm</a> (AGPL-3.0-or-later) · <a href="https://github.com/mattdesl/gifenc" target="_blank" rel="noreferrer">gifenc</a> (MIT)</span></footer>
+    <dialog id="gif-preview-dialog" class="gif-preview-dialog" aria-labelledby="gif-preview-title">
+      <form method="dialog" class="dialog-heading">
+        <div>
+          <p class="step-label">GIF PREVIEW</p>
+          <h2 id="gif-preview-title">GIF preview</h2>
+        </div>
+        <button class="dialog-close" type="submit" aria-label="Close dialog">×</button>
+      </form>
+      <img id="gif-preview-dialog-image" class="gif-preview-image" alt="Animated GIF preview">
+      <div class="gif-preview-actions">
+        <p id="gif-preview-dialog-details" class="field-hint"></p>
+        <a id="gif-preview-dialog-download" class="button button-primary" download="gifyt.gif">Download GIF <span aria-hidden="true">↓</span></a>
+      </div>
+      <section id="support-prompt-content" class="gif-preview-support" hidden>
+        <p class="support-copy">If gifyt saved you time, consider supporting its development. Every coffee helps keep it free and watermark-free.</p>
+        <a class="coffee-button-link" href="https://buymeacoffee.com/codelaborer" target="_blank" rel="noreferrer" aria-label="Buy me a coffee">
+          <img class="coffee-button-image" src="./assets/buymeacoffee-button.png" alt="" width="545" height="153">
+        </a>
+        <label class="checkbox-field support-dismiss-field" for="support-dont-show">
+          <input id="support-dont-show" type="checkbox">
+          <span>Don't show this again</span>
+        </label>
+        <p class="field-hint">This preference is saved locally. Clearing this app's stored data resets it; clearing cached files alone may not.</p>
+        <p id="support-preference-status" class="field-hint" role="status" aria-live="polite"></p>
+      </section>
+    </dialog>
     <a class="coffee-float" href="https://buymeacoffee.com/codelaborer" target="_blank" rel="noreferrer" aria-label="Buy me a coffee" title="Buy me a coffee">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M5 9h12v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V9Z"/>
-        <path d="M17 10h1a2.5 2.5 0 0 1 0 5h-1"/>
-        <path d="M4 21h15"/>
-        <path d="M9 5c0-1 1-1 1-2M13 5c0-1 1-1 1-2"/>
-      </svg>
+      <img src="./assets/buymeacoffee-button.png" alt="" width="545" height="153">
     </a>
   </body>
 </html>
