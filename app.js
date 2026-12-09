@@ -276,8 +276,9 @@ elements.fps.addEventListener("change", () => {
 
 for (const input of [elements.start, elements.end]) {
   input.addEventListener("input", () => {
-    if (input === elements.start && Number(elements.start.value) < elements.video.duration) {
-      elements.video.currentTime = Number(elements.start.value);
+    const timestamp = Number(input.value);
+    if (Number.isFinite(timestamp) && timestamp >= 0 && timestamp <= elements.video.duration) {
+      elements.video.currentTime = timestamp;
     }
     updateClipState();
     clearError();
