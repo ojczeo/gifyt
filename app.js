@@ -1,0 +1,323 @@
+import { GIFEncoder, applyPalette, quantize } from "https://unpkg.com/gifenc@1.0.3?module";
+
+const elements = {
+  fileTab: document.querySelector("#file-tab"),
+  urlTab: document.querySelector("#url-tab"),
+  filePanel: document.querySelector("#file-panel"),
+  urlPanel: document.querySelector("#url-panel"),
+  fileInput: document.querySelector("#video-file"),
+  urlForm: document.querySelector("#url-form"),
+  urlInput: document.querySelector("#video-url"),
+  youtubeNote: document.querySelector("#youtube-note"),
+  editor: document.querySelector("#editor"),
+  video: document.querySelector("#video"),
+  start: document.querySelector("#start-time"),
+  end: document.querySelector("#end-time"),
+  duration: document.querySelector("#duration-label"),
+  resolution: document.querySelector("#resolution"),
+  quality: document.querySelector("#quality"),
+  create: document.querySelector("#create-button"),
+  progressArea: document.querySelector("#progress-area"),
+  progress: document.querySelector("#progress"),
+  progressPercent: document.querySelector("#progress-percent"),
+  status: document.querySelector("#status-message"),
+  result: document.querySelector("#result"),
+  gifPreview: document.querySelector("#gif-preview"),
+  resultDetails: document.querySelector("#result-details"),
+  download: document.querySelector("#download-link"),
+  error: document.querySelector("#error-message"),
+};
+
+const FPS = 10;
+const MAX_CLIP_SECONDS = 30;
+let activeVideoUrl = null;
+let gifUrl = null;
+let loading = false;
+
+function isYouTubeUrl(value) {
+  try {
+    const host = new URL(value).hostname.toLowerCase();
+    return host === "youtu.be" || host === "youtube.com" || host.endsWith(".youtube.com") ||
+      host === "youtube-nocookie.com" || host.endsWith(".youtube-nocookie.com");
+  } catch {
+    return false;
+  }
+}
+
+function setSourceTab(tab) {
+  const isFileTab = tab === "file";
+  elements.fileTab.classList.toggle("active", isFileTab);
+  elements.fileTab.setAttribute("aria-selected", String(isFileTab));
+  elements.urlTab.classList.toggle("active", !isFileTab);
+  elements.urlTab.setAttribute("aria-selected", String(!isFileTab));
+  elements.filePanel.hidden = !isFileTab;
+  elements.urlPanel.hidden = isFileTab;
+  elements.youtubeNote.hidden = true;
+  clearError();
+}
+
+function clearResult() {
+  elements.result.hidden = true;
+  if (gifUrl) URL.revokeObjectURL(gifUrl);
+  gifUrl = null;
+}
+
+function clearError() {
+  elements.error.hidden = true;
+  elements.error.textContent = "";
+}
+
+function showError(message) {
+  elements.error.textContent = message;
+  elements.error.hidden = false;
+}
+
+function setBusy(isBusy) {
+  loading = isBusy;
+  elements.create.disabled = isBusy || !hasValidClip();
+  elements.fileInput.disabled = isBusy;
+  elements.urlInput.disabled = isBusy;
+  elements.fileTab.disabled = isBusy;
+  elements.urlTab.disabled = isBusy;
+  elements.urlForm.querySelector("button").disabled = isBusy;
+  elements.start.disabled = isBusy;
+  elements.end.disabled = isBusy;
+  elements.resolution.disabled = isBusy;
+  elements.quality.disabled = isBusy;
+  elements.video.controls = !isBusy;
+  dropTarget.setAttribute("aria-disabled", String(isBusy));
+}
+
+function hasValidClip() {
+  const start = Number(elements.start.value);
+  const end = Number(elements.end.value);
+  return Boolean(elements.video.src) && Number.isFinite(start) && Number.isFinite(end) &&
+    start >= 0 && end > start && end <= elements.video.duration;
+}
+
+function updateClipState() {
+  const start = Number(elements.start.value);
+  const end = Number(elements.end.value);
+  const clipDuration = end - start;
+  elements.duration.textContent = `${Number.isFinite(clipDuration) && clipDuration > 0 ? clipDuration.toFixed(1) : "0.0"} SEC`;
+  elements.create.disabled = loading || !hasValidClip();
+}
+
+function loadVideo(url, { crossOrigin = true } = {}) {
+  clearError();
+  clearResult();
+  elements.youtubeNote.hidden = true;
+  elements.editor.hidden = true;
+  elements.create.disabled = true;
+  elements.video.pause();
+  elements.video.removeAttribute("src");
+  elements.video.load();
+  if (activeVideoUrl?.startsWith("blob:")) URL.revokeObjectURL(activeVideoUrl);
+  activeVideoUrl = url;
+  elements.video.crossOrigin = crossOrigin ? "anonymous" : "";
+  elements.video.src = url;
+  elements.video.load();
+}
+
+elements.fileTab.addEventListener("click", () => setSourceTab("file"));
+elements.urlTab.addEventListener("click", () => setSourceTab("url"));
+
+elements.fileInput.addEventListener("change", () => {
+  const file = elements.fileInput.files?.[0];
+  if (!file) return;
+  elements.fileInput.value = "";
+  if (!file.type.startsWith("video/")) {
+    showError("Please choose a video file.");
+    return;
+  }
+  elements.youtubeNote.hidden = true;
+  loadVideo(URL.createObjectURL(file), { crossOrigin: false });
+});
+
+elements.urlForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (loading) return;
+  clearError();
+  const url = elements.urlInput.value.trim();
+  if (isYouTubeUrl(url)) {
+    elements.video.pause();
+    elements.editor.hidden = true;
+    elements.youtubeNote.hidden = false;
+    elements.create.disabled = true;
+    clearResult();
+    return;
+  }
+  loadVideo(url);
+});
+
+const dropTarget = document.querySelector(".file-drop");
+for (const eventName of ["dragenter", "dragover"]) {
+  dropTarget.addEventListener(eventName, (event) => {
+    event.preventDefault();
+    dropTarget.classList.add("dragging");
+  });
+}
+for (const eventName of ["dragleave", "drop"]) {
+  dropTarget.addEventListener(eventName, (event) => {
+    event.preventDefault();
+    dropTarget.classList.remove("dragging");
+  });
+}
+dropTarget.addEventListener("drop", (event) => {
+  if (loading) return;
+  const file = event.dataTransfer?.files?.[0];
+  if (!file) return;
+  if (!file.type.startsWith("video/")) {
+    showError("Please drop a video file.");
+    return;
+  }
+  elements.fileInput.value = "";
+  setSourceTab("file");
+  loadVideo(URL.createObjectURL(file), { crossOrigin: false });
+});
+
+elements.video.addEventListener("loadedmetadata", () => {
+  elements.start.value = "0";
+  elements.end.value = (Math.floor(elements.video.duration * 10) / 10).toFixed(1);
+  elements.editor.hidden = false;
+  elements.progressArea.hidden = true;
+  setBusy(false);
+  updateClipState();
+});
+
+elements.video.addEventListener("error", () => {
+  if (!elements.video.src) return;
+  elements.editor.hidden = true;
+  elements.create.disabled = true;
+  showError("This video couldn't be loaded. Check the URL, or choose a supported local video file. Remote video hosts must allow CORS.");
+});
+
+elements.video.addEventListener("timeupdate", () => {
+  if (!elements.video.paused && elements.video.currentTime >= Number(elements.end.value)) {
+    elements.video.currentTime = Number(elements.start.value);
+  }
+});
+
+for (const input of [elements.start, elements.end]) {
+  input.addEventListener("input", () => {
+    if (input === elements.start && Number(elements.start.value) < elements.video.duration) {
+      elements.video.currentTime = Number(elements.start.value);
+    }
+    updateClipState();
+    clearError();
+    clearResult();
+  });
+}
+
+function waitForSeek(video, time) {
+  if (Math.abs(video.currentTime - time) < 0.001) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const timeout = window.setTimeout(() => {
+      video.removeEventListener("seeked", onSeeked);
+      reject(new Error("Seeking in this video took too long."));
+    }, 5000);
+    function onSeeked() {
+      window.clearTimeout(timeout);
+      resolve();
+    }
+    video.addEventListener("seeked", onSeeked, { once: true });
+    video.currentTime = time;
+  });
+}
+
+function updateProgress(done, total) {
+  const percent = Math.round((done / total) * 100);
+  elements.progress.value = percent;
+  elements.progress.textContent = `${percent}%`;
+  elements.progressPercent.textContent = `${percent}%`;
+  elements.status.textContent = `Encoding frame ${done} of ${total}…`;
+}
+
+async function createGif() {
+  clearError();
+  clearResult();
+  if (!hasValidClip()) {
+    showError("Choose a valid start and end time before creating your GIF.");
+    return;
+  }
+
+  const video = elements.video;
+  const start = Number(elements.start.value);
+  const end = Number(elements.end.value);
+  const clipDuration = end - start;
+  if (clipDuration > MAX_CLIP_SECONDS) {
+    showError(`For reliable in-browser processing, choose a clip no longer than ${MAX_CLIP_SECONDS} seconds.`);
+    return;
+  }
+  const frameCount = Math.ceil(clipDuration * FPS);
+  if (frameCount < 1) {
+    showError("Choose a clip that is at least 0.1 seconds long.");
+    return;
+  }
+
+  setBusy(true);
+  elements.progressArea.hidden = false;
+  elements.progress.value = 0;
+  elements.progress.textContent = "0%";
+  elements.progressPercent.textContent = "0%";
+  elements.status.textContent = "Preparing your GIF…";
+
+  try {
+    const targetWidth = Number(elements.resolution.value);
+    const scale = Math.min(1, targetWidth / video.videoWidth);
+    const width = Math.max(1, Math.round(video.videoWidth * scale));
+    const height = Math.max(1, Math.round(video.videoHeight * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) throw new Error("Your browser couldn't create a video canvas.");
+
+    const gif = GIFEncoder();
+    const maxColors = Number(elements.quality.value);
+    video.pause();
+
+    for (let frame = 0; frame < frameCount; frame += 1) {
+      const time = Math.min(end, start + frame / FPS);
+      await waitForSeek(video, time);
+      context.drawImage(video, 0, 0, width, height);
+      const pixels = context.getImageData(0, 0, width, height).data;
+      const palette = quantize(pixels, maxColors);
+      const indexedPixels = applyPalette(pixels, palette);
+      gif.writeFrame(indexedPixels, width, height, {
+        palette,
+        delay: 100,
+        repeat: 0,
+      });
+      updateProgress(frame + 1, frameCount);
+      await new Promise((resolve) => window.setTimeout(resolve, 0));
+    }
+
+    gif.finish();
+    const blob = new Blob([gif.bytes()], { type: "image/gif" });
+    gifUrl = URL.createObjectURL(blob);
+    elements.gifPreview.src = gifUrl;
+    elements.download.href = gifUrl;
+    elements.resultDetails.textContent = `${width} × ${height} px · ${(blob.size / 1024).toFixed(0)} KB`;
+    elements.result.hidden = false;
+    elements.status.textContent = "Your GIF is ready.";
+    elements.progress.value = 100;
+    elements.progress.textContent = "100%";
+    elements.progressPercent.textContent = "100%";
+  } catch (error) {
+    const reason = error.name === "SecurityError"
+      ? "This video host doesn't allow browser access to its frames (CORS). Try a local video file or a different direct video URL."
+      : error.message || "Something went wrong while creating your GIF.";
+    showError(reason);
+    elements.status.textContent = "Couldn't create this GIF.";
+  } finally {
+    setBusy(false);
+  }
+}
+
+elements.create.addEventListener("click", createGif);
+
+window.addEventListener("beforeunload", () => {
+  if (activeVideoUrl?.startsWith("blob:")) URL.revokeObjectURL(activeVideoUrl);
+  if (gifUrl) URL.revokeObjectURL(gifUrl);
+});
