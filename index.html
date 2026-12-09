@@ -3,9 +3,48 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <meta name="author" content="gifyt">
+    <meta name="application-name" content="gifyt">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="gifyt">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#10130f">
-    <meta name="description" content="Trim a video and turn it into a GIF in your browser.">
-    <title>gifyt — make a moment move</title>
+    <meta name="description" content="Convert MP4, WebM and MOV videos to GIFs online. Trim clips, choose size and frame rate, and download free. Your files stay on your device.">
+    <link rel="canonical" href="https://ojczeo.github.io/gifyt/">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:site_name" content="gifyt">
+    <meta property="og:title" content="Free Video to GIF Converter | gifyt">
+    <meta property="og:description" content="Convert MP4, WebM and MOV videos to GIFs online. Trim clips and download privately from your browser.">
+    <meta property="og:url" content="https://ojczeo.github.io/gifyt/">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Free Video to GIF Converter | gifyt">
+    <meta name="twitter:description" content="Convert MP4, WebM and MOV videos to GIFs online. Trim clips and download privately from your browser.">
+    <title>Video to GIF Converter — Free MP4, WebM &amp; MOV | gifyt</title>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="./icon.svg">
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "gifyt",
+        "url": "https://ojczeo.github.io/gifyt/",
+        "description": "Convert MP4, WebM and MOV videos to GIFs online. Trim clips and create GIFs privately in your browser.",
+        "applicationCategory": "MultimediaApplication",
+        "inLanguage": "en",
+        "isAccessibleForFree": true,
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
     <script>
       try {
         const theme = localStorage.getItem("gifyt-theme");
@@ -19,9 +58,6 @@
         document.querySelector('meta[name="theme-color"]').content = isDark ? "#10130f" : "#f3f5ee";
       }
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="tailwind.css">
     <script type="module" src="app.js"></script>
   </head>
@@ -42,8 +78,8 @@
     <main>
       <section class="intro">
         <p class="eyebrow">THE INTERNET'S FAVORITE LOOP</p>
-        <h1>Make a moment<br>move<span class="accent">.</span></h1>
-        <p class="intro-copy">Trim a video. Find your moment. Make it a GIF.<br>Free, private, and right here in your browser.</p>
+        <h1>Convert video<br>to GIF<span class="accent">.</span></h1>
+        <p class="intro-copy">Trim an MP4, WebM, or MOV clip and make it a GIF.<br>Free, private, and processed in your browser.</p>
       </section>
 
       <section class="workspace" aria-label="GIF creator">
@@ -57,7 +93,7 @@
 
         <div class="source-tabs" role="tablist" aria-label="Video source">
           <button class="source-tab active" id="file-tab" type="button" role="tab" aria-selected="true" aria-controls="file-panel">Choose a file</button>
-          <button class="source-tab" id="url-tab" type="button" role="tab" aria-selected="false" aria-controls="url-panel">Paste a video URL</button>
+          <button class="source-tab" id="url-tab" type="button" role="tab" aria-selected="false" aria-controls="url-panel">Paste a video URL <span class="tab-detail">(advanced/experimental)</span></button>
         </div>
 
         <div id="file-panel" class="source-panel" role="tabpanel" aria-labelledby="file-tab">
@@ -168,6 +204,14 @@
           </label>
         </div>
 
+        <div class="local-options">
+          <label class="checkbox-field" for="save-in-gallery">
+            <input id="save-in-gallery" type="checkbox">
+            <span>Save generated GIF in my local gallery</span>
+          </label>
+          <p id="settings-status" class="field-hint" role="status">Your latest settings are saved in this browser after each change.</p>
+        </div>
+
         <div class="action-row">
           <p class="privacy-footnote"><span aria-hidden="true">✳</span> Local files stay on your device.</p>
           <button id="create-button" class="button button-primary" type="button" disabled>Create my GIF <span aria-hidden="true">↗</span></button>
@@ -191,8 +235,22 @@
         </div>
       </section>
 
+      <section class="gallery-section" aria-labelledby="gallery-title">
+        <div class="gallery-heading">
+          <div>
+            <p class="eyebrow">SAVED ON THIS DEVICE</p>
+            <h2 id="gallery-title">Recent GIFs</h2>
+          </div>
+          <button id="clear-gallery" class="button button-secondary" type="button" disabled>Clear gallery</button>
+        </div>
+        <p class="gallery-warning">Saved GIFs stay in this browser. Clearing this site's browser data or storage may delete them.</p>
+        <p id="gallery-empty" class="gallery-empty" role="status">Loading your local gallery…</p>
+        <div id="gallery-grid" class="gallery-grid" hidden></div>
+        <p id="gallery-status" class="gallery-status" role="status" aria-live="polite"></p>
+      </section>
+
       <p class="bottom-note">Made for the moments worth replaying<span class="accent">.</span></p>
     </main>
-    <footer><span>gifyt © 2026</span><span>Free &amp; open source · <a href="https://github.com/Project516/yt-dlp-wasm" target="_blank" rel="noreferrer">yt-dlp-wasm</a> (AGPL-3.0-or-later) · <a href="https://github.com/mattdesl/gifenc" target="_blank" rel="noreferrer">gifenc</a> (MIT)</span></footer>
+    <footer><span>gifyt © 2026</span><span>Free &amp; open source · <a href="https://buymeacoffee.com/codelaborer" target="_blank" rel="noreferrer">Buy me a coffee</a> · <a href="https://github.com/Project516/yt-dlp-wasm" target="_blank" rel="noreferrer">yt-dlp-wasm</a> (AGPL-3.0-or-later) · <a href="https://github.com/mattdesl/gifenc" target="_blank" rel="noreferrer">gifenc</a> (MIT)</span></footer>
   </body>
 </html>

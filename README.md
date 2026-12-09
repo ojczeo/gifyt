@@ -22,13 +22,22 @@ Downloads are limited to 500 MB. Set the start and end times, preview the clip,
 select a GIF resolution, color quality, and frame rate, then create and download
 your GIF. Use the video timeline and **Set start** / **Set end** to place trim
 points at the current playhead position, then **Play preview** to replay the
-selected range.
+selected range. The last selected resolution, color quality, and frame rate are
+remembered in this browser. Check **Save generated GIF in my local gallery** to
+keep a GIF in this browser's local storage; clearing this site's browser data
+may delete saved GIFs. Use **Clear gallery** to remove them.
 
 The interface uses Tailwind CSS. Its compiled stylesheet is checked in so
 GitHub Pages can serve the site without a build step. To rebuild it after
 changing styles, run `npm install` and `npm run build:css`. The theme follows
 your browser's light/dark preference by default; choose System, Light, or Dark
 in the header to change it.
+
+The site includes a web app manifest and service worker. After its first successful
+visit, the app shell and GIF encoder are cached for offline use. Offline conversion
+of already local videos works without a network connection; URL downloads and
+video-page extraction still require network access and, when applicable, a
+compatible CORS proxy.
 
 ### Chrome extension
 
@@ -42,7 +51,8 @@ Local video files are processed on your device and are never uploaded. Video
 page downloads are relayed through the configured proxy before processing
 locally. Clips are limited to 30 seconds to keep browser memory and processing
 time reasonable. The GIF encoder, [gifenc](https://github.com/mattdesl/gifenc),
-is MIT-licensed and loaded from the version-pinned unpkg CDN.
+is MIT-licensed and vendored locally in `chrome-extension/vendor/gifenc.js`
+for offline use.
 [yt-dlp-wasm](https://github.com/Project516/yt-dlp-wasm) is loaded from
 jsDelivr at version 0.8.0 under the AGPL-3.0-or-later license.
 

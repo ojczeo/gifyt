@@ -1,4 +1,11 @@
-import { GIFEncoder, applyPalette, quantize } from "https://unpkg.com/gifenc@1.0.3?module";
+import { GIFEncoder, applyPalette, quantize } from "./chrome-extension/vendor/gifenc.js";
+import { clearGalleryGifs, listGalleryGifs, saveGalleryGif } from "./gallery.js";
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
 
 const elements = {
   fileTab: document.querySelector("#file-tab"),
@@ -29,6 +36,12 @@ const elements = {
   quality: document.querySelector("#quality"),
   fps: document.querySelector("#fps"),
   fpsLabel: document.querySelector("#fps-label"),
+  saveInGallery: document.querySelector("#save-in-gallery"),
+  settingsStatus: document.querySelector("#settings-status"),
+  clearGallery: document.querySelector("#clear-gallery"),
+  galleryEmpty: document.querySelector("#gallery-empty"),
+  galleryGrid: document.querySelector("#gallery-grid"),
+  galleryStatus: document.querySelector("#gallery-status"),
   theme: document.querySelector("#theme-select"),
   create: document.querySelector("#create-button"),
   progressArea: document.querySelector("#progress-area"),
@@ -46,11 +59,48 @@ const elements = {
 
 const MAX_CLIP_SECONDS = 30;
 const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
+const PRESET_STORAGE_KEY = "gifyt-last-preset";
 const YTDLP_MODULE_URL = "https://cdn.jsdelivr.net/npm/@project516/yt-dlp-wasm@0.8.0/src/browser.mjs";
 const colorSchemePreference = window.matchMedia("(prefers-color-scheme: dark)");
+const presetControls = [elements.resolution, elements.quality, elements.fps];
 let activeVideoUrl = null;
 let gifUrl = null;
+let galleryObjectUrls = [];
 let loading = false;
+
+function restoreLastPreset() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PRESET_STORAGE_KEY) || "null");
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) return;
+
+    for (const control of presetControls) {
+      const value = saved[control.id];
+      if (typeof value === "string" && Array.from(control.options).some((option) => option.value === value)) {
+        control.value = value;
+      }
+    }
+  } catch {
+    elements.settingsStatus.textContent = "Previous settings could not be loaded from this browser.";
+  }
+}
+
+function saveLastPreset() {
+  try {
+    localStorage.setItem(PRESET_STORAGE_KEY, JSON.stringify(Object.fromEntries(
+      presetControls.map((control) => [control.id, control.value]),
+    )));
+    elements.settingsStatus.textContent = "Your settings are saved on this device.";
+  } catch {
+    elements.settingsStatus.textContent = "Your settings could not be saved in this browser.";
+  }
+}
+
+function updateFpsLabel() {
+  elements.fpsLabel.textContent = `${elements.fps.value} frames / sec`;
+}
+
+restoreLastPreset();
+updateFpsLabel();
 
 function getSavedTheme() {
   try {
@@ -154,6 +204,7 @@ function setBusy(isBusy) {
   elements.resolution.disabled = isBusy;
   elements.quality.disabled = isBusy;
   elements.fps.disabled = isBusy;
+  elements.saveInGallery.disabled = isBusy;
   elements.video.controls = !isBusy;
   dropTarget.setAttribute("aria-disabled", String(isBusy));
 }
@@ -584,9 +635,12 @@ elements.playPreview.addEventListener("click", () => {
   });
 });
 
-elements.fps.addEventListener("change", () => {
-  elements.fpsLabel.textContent = `${elements.fps.value} frames / sec`;
-});
+for (const control of presetControls) {
+  control.addEventListener("change", () => {
+    saveLastPreset();
+    if (control === elements.fps) updateFpsLabel();
+  });
+}
 
 for (const input of [elements.start, elements.end]) {
   input.addEventListener("input", () => {
@@ -624,6 +678,72 @@ function updateProgress(done, total) {
   elements.status.textContent = `Encoding frame ${done} of ${total}…`;
 }
 
+function setGalleryStatus(message, isError = false) {
+  elements.galleryStatus.textContent = message;
+  elements.galleryStatus.classList.toggle("is-error", isError);
+}
+
+function releaseGalleryObjectUrls() {
+  for (const url of galleryObjectUrls) URL.revokeObjectURL(url);
+  galleryObjectUrls = [];
+}
+
+async function renderGallery() {
+  releaseGalleryObjectUrls();
+  const gifs = await listGalleryGifs();
+  elements.galleryGrid.replaceChildren();
+  elements.galleryEmpty.hidden = gifs.length > 0;
+  elements.galleryGrid.hidden = gifs.length === 0;
+  elements.clearGallery.disabled = gifs.length === 0;
+
+  if (gifs.length === 0) {
+    elements.galleryEmpty.textContent = "No saved GIFs yet. Turn on “Save generated GIF in my local gallery” before creating one.";
+    setGalleryStatus("");
+    return;
+  }
+
+  const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+  for (const [index, gif] of gifs.entries()) {
+    const created = new Date(gif.createdAt);
+    const objectUrl = URL.createObjectURL(gif.blob);
+    galleryObjectUrls.push(objectUrl);
+
+    const card = document.createElement("article");
+    card.className = "gallery-card";
+
+    const image = document.createElement("img");
+    image.src = objectUrl;
+    image.alt = `Saved GIF ${index + 1}`;
+    image.loading = "lazy";
+
+    const details = document.createElement("div");
+    details.className = "gallery-card-details";
+    const date = document.createElement("span");
+    date.textContent = dateFormatter.format(created);
+    const size = document.createElement("span");
+    size.textContent = `${(gif.blob.size / 1024).toFixed(0)} KB`;
+    details.append(date, size);
+
+    const download = document.createElement("a");
+    download.className = "button button-secondary";
+    download.href = objectUrl;
+    download.download = `gifyt-${created.toISOString().replace(/[:.]/g, "-")}.gif`;
+    download.textContent = "Download GIF";
+
+    card.append(image, details, download);
+    elements.galleryGrid.append(card);
+  }
+  setGalleryStatus("");
+}
+
+renderGallery().catch((error) => {
+  elements.galleryEmpty.hidden = false;
+  elements.galleryEmpty.textContent = "Your saved GIFs could not be loaded.";
+  elements.galleryGrid.hidden = true;
+  elements.clearGallery.disabled = true;
+  setGalleryStatus(error.message || "The local gallery is unavailable.", true);
+});
+
 async function createGif() {
   clearError();
   clearResult();
@@ -647,6 +767,7 @@ async function createGif() {
     return;
   }
 
+  const saveToGallery = elements.saveInGallery.checked;
   setBusy(true);
   elements.progressArea.hidden = false;
   elements.progress.value = 0;
@@ -696,6 +817,22 @@ async function createGif() {
     elements.progress.value = 100;
     elements.progress.textContent = "100%";
     elements.progressPercent.textContent = "100%";
+
+    if (saveToGallery) {
+      try {
+        await saveGalleryGif(blob, width, height);
+      } catch (error) {
+        setGalleryStatus(`Your GIF is ready, but it could not be saved: ${error.message || "local storage is unavailable."}`, true);
+        return;
+      }
+
+      try {
+        await renderGallery();
+        setGalleryStatus("GIF saved to your local gallery.");
+      } catch (error) {
+        setGalleryStatus(`GIF was saved, but the gallery could not be refreshed: ${error.message || "unknown storage error."}`, true);
+      }
+    }
   } catch (error) {
     const reason = error.name === "SecurityError"
       ? "This video host doesn't allow browser access to its frames (CORS). Try a local video file or a different direct video URL."
@@ -708,8 +845,22 @@ async function createGif() {
 }
 
 elements.create.addEventListener("click", createGif);
+elements.clearGallery.addEventListener("click", async () => {
+  if (!window.confirm("Clear all GIFs saved in this browser? This cannot be undone.")) return;
+
+  elements.clearGallery.disabled = true;
+  try {
+    await clearGalleryGifs();
+    await renderGallery();
+    setGalleryStatus("Your local gallery has been cleared.");
+  } catch (error) {
+    elements.clearGallery.disabled = false;
+    setGalleryStatus(`The gallery could not be cleared: ${error.message || "unknown storage error."}`, true);
+  }
+});
 
 window.addEventListener("beforeunload", () => {
   if (activeVideoUrl?.startsWith("blob:")) URL.revokeObjectURL(activeVideoUrl);
   if (gifUrl) URL.revokeObjectURL(gifUrl);
+  releaseGalleryObjectUrls();
 });
