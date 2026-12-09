@@ -41,8 +41,9 @@ this browser. Check **Save generated GIF in my local gallery** to keep a GIF in
 this browser's local storage; clearing this site's browser data may delete saved
 GIFs. Use **Clear gallery** to remove them. Click a saved GIF thumbnail to
 preview it in a popup. New GIFs open in the same popup with a download link;
-the support prompt appears there too unless you previously dismissed it.
-The checkbox choice is stored locally.
+the support prompt appears there too unless you previously dismissed it. Close
+the popup with its close button, **Escape**, or by clicking the backdrop. The
+checkbox choice is stored locally.
 
 ### Advanced: remote video URLs
 

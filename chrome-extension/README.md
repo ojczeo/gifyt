@@ -21,7 +21,8 @@ downloading their media files or sending video to a server.
    **S** sets the start, **E** the end, **D** sets both to the playhead, **P**
    toggles playback, and **L** toggles looping. After creating a GIF, a preview
    popup opens with a download link and the support prompt unless it was
-   previously dismissed.
+   previously dismissed. Close it with the close button, **Escape**, or by
+   clicking the backdrop.
 
 The browser's sharing prompt is required by Chrome. The extension captures the
 selected tab's visible content (not the original media stream), records no
