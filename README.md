@@ -1,6 +1,7 @@
 # gifyt
 
-![image](screenshot-gifyt.png)
+[![image](screenshot-gifyt.png)](https://ojczeo.github.io/gifyt/)
+## [App](https://ojczeo.github.io/gifyt/)
 
 Turn a video into a GIF in your browser. Free, private, and hosted as a static
 GitHub Pages site. No watermark or account is required; local files are
