@@ -91,7 +91,7 @@ footer,
 }
 
 .privacy-note {
-  @apply flex items-center gap-[9px] text-xs text-muted;
+  @apply flex items-center gap-[9px] text-sm text-muted;
 }
 
 .privacy-dot {
@@ -108,7 +108,7 @@ main {
 
 .eyebrow,
 .step-label {
-  @apply m-0 text-[11px] tracking-[1.15px] text-accent;
+  @apply m-0 text-[13px] tracking-[1.15px] text-accent;
 }
 
 h1 {
@@ -128,7 +128,7 @@ h1 {
 }
 
 .step-label {
-  @apply text-[10px] tracking-[0.8px];
+  @apply text-[13px] tracking-[0.8px];
 }
 
 .step-label span {
@@ -136,20 +136,24 @@ h1 {
 }
 
 h2 {
-  @apply mt-2 text-[22px] font-semibold tracking-[-0.5px];
+  @apply mt-2 text-2xl font-semibold tracking-[-0.5px];
 }
 
 .format-tag,
 .setting-note {
-  @apply pb-[3px] text-[10px] tracking-[0.3px] text-muted;
+  @apply pb-[3px] text-[13px] tracking-[0.3px] text-muted;
 }
 
 .source-tabs {
-  @apply mt-[23px] flex gap-[21px] border-b border-line;
+  @apply mt-[23px] flex gap-4 border-b border-line;
 }
 
 .source-tab {
-  @apply relative cursor-pointer border-0 bg-transparent pb-[11px] text-sm text-muted;
+  @apply relative min-h-11 cursor-pointer border-0 bg-transparent pb-[10px] text-base text-muted;
+}
+
+.tab-detail {
+  @apply text-sm text-muted;
 }
 
 .source-tab.active {
@@ -188,11 +192,15 @@ h2 {
 }
 
 .drop-title {
-  @apply text-[15px] font-medium;
+  @apply text-base font-medium;
 }
 
 .drop-subtitle {
-  @apply mt-[5px] text-[13px] text-muted;
+  @apply mt-[5px] text-[15px] text-muted;
+}
+
+.format-hint {
+  @apply mt-2;
 }
 
 .browse-link {
@@ -224,11 +232,11 @@ h2 {
 }
 
 .url-form input {
-  @apply h-[46px] px-3 text-sm;
+  @apply h-12 px-3 text-base;
 }
 
 .field-hint {
-  @apply mt-2 text-xs leading-[1.6] text-muted;
+  @apply mt-2 text-sm leading-[1.6] text-muted;
 }
 
 .url-kind-field {
@@ -236,7 +244,7 @@ h2 {
 }
 
 .setting-field input {
-  @apply h-11 px-[10px] text-[13px];
+  @apply h-12 px-3 text-base;
 }
 
 .yt-dlp-settings {
@@ -248,7 +256,7 @@ h2 {
 }
 
 .proxy-check-row .button {
-  @apply min-h-10 flex-none text-xs;
+  @apply min-h-11 flex-none text-sm;
 }
 
 .proxy-check-row .field-hint {
@@ -260,7 +268,7 @@ h2 {
 }
 
 .button {
-  @apply inline-flex min-h-[46px] cursor-pointer items-center justify-center gap-[17px] rounded-md border-0 px-4 text-sm font-semibold no-underline transition;
+  @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-[17px] rounded-md border-0 px-5 text-base font-semibold no-underline transition;
 }
 
 .button:hover:not(:disabled) {
@@ -292,7 +300,7 @@ h2 {
 }
 
 .notice p {
-  @apply m-0 text-[13px] leading-[1.6] text-amber-900 dark:text-amber-200;
+  @apply m-0 text-sm leading-[1.6] text-amber-900 dark:text-amber-200;
 }
 
 .editor {
@@ -312,7 +320,7 @@ video {
 }
 
 .timeline-marker {
-  @apply min-h-10 cursor-pointer rounded-md border border-line bg-raised px-4 text-sm font-medium text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
+  @apply min-h-11 cursor-pointer rounded-md border border-line bg-raised px-3 text-base font-medium text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
 }
 
 .timeline-marker:hover:not(:disabled) {
@@ -324,7 +332,7 @@ video {
 }
 
 .video-badge {
-  @apply absolute top-[10px] left-[10px] rounded-[3px] border border-white/15 bg-black/75 px-[7px] py-[5px] text-[10px] tracking-[0.6px] text-lime-100 pointer-events-none;
+  @apply absolute top-[10px] left-[10px] rounded-[3px] border border-white/15 bg-black/75 px-[7px] py-[5px] text-xs tracking-[0.6px] text-lime-100 pointer-events-none;
 }
 
 .clip-fields {
@@ -338,7 +346,7 @@ video {
 
 .time-field > span,
 .setting-field > span {
-  @apply text-[11px] tracking-[0.5px] text-muted;
+  @apply text-sm tracking-[0.5px] text-muted;
 }
 
 .time-unit {
@@ -346,7 +354,7 @@ video {
 }
 
 .time-field input {
-  @apply h-10 px-[10px] text-sm;
+  @apply h-12 px-3 text-base;
 }
 
 .range-divider {
@@ -354,7 +362,7 @@ video {
 }
 
 .duration-label {
-  @apply whitespace-nowrap pb-[10px] text-[11px] text-accent;
+  @apply whitespace-nowrap pb-3 text-[13px] text-accent;
 }
 
 .clip-hint {
@@ -374,11 +382,11 @@ video {
 }
 
 .setting-field select {
-  @apply h-11 px-[10px] text-[13px];
+  @apply h-12 px-3 text-base;
 }
 
 .theme-select {
-  @apply h-10 w-auto cursor-pointer px-2 text-xs;
+  @apply h-11 w-auto cursor-pointer px-2 text-sm;
 }
 
 .action-row {
@@ -386,7 +394,7 @@ video {
 }
 
 .privacy-footnote {
-  @apply m-0 text-[11px] text-muted;
+  @apply m-0 text-sm text-muted;
 }
 
 .privacy-footnote span {
@@ -398,7 +406,7 @@ video {
 }
 
 .progress-copy {
-  @apply mb-[7px] flex justify-between text-xs text-foreground;
+  @apply mb-[7px] flex justify-between text-sm text-foreground;
 }
 
 .progress-copy span:last-child {
@@ -422,7 +430,7 @@ progress {
 }
 
 .result-title {
-  @apply m-0 text-[15px] font-semibold;
+  @apply m-0 text-[17px] font-semibold;
 }
 
 .result .field-hint {
@@ -430,23 +438,102 @@ progress {
 }
 
 .result .button {
-  @apply min-h-10 text-xs;
+  @apply min-h-11 text-sm;
 }
 
 .error-message {
-  @apply mt-[13px] text-[13px] leading-[1.6] text-danger;
+  @apply mt-[13px] text-[15px] leading-[1.6] text-danger;
 }
 
 .bottom-note {
-  @apply mt-[29px] mb-[54px] text-center text-sm text-muted;
+  @apply mt-[29px] mb-[54px] text-center text-base text-muted;
 }
 
 footer {
-  @apply flex justify-between gap-[15px] border-t border-foreground/10 px-[max(6vw,24px)] py-5 text-[11px] text-muted;
+  @apply flex justify-between gap-[15px] border-t border-foreground/10 px-[max(6vw,24px)] py-5 text-[13px] text-muted;
 }
 
 footer a {
   @apply text-foreground underline underline-offset-[3px];
+}
+
+.local-options {
+  @apply mt-4;
+}
+
+.checkbox-field {
+  @apply flex cursor-pointer items-center gap-3 text-base leading-6;
+}
+
+.checkbox-field input {
+  @apply size-5 flex-none accent-accent;
+}
+
+.local-options .field-hint {
+  @apply mt-1;
+}
+
+.gallery-section {
+  @apply mt-6 rounded-xl border border-line bg-surface/95 p-8;
+}
+
+.gallery-heading {
+  @apply flex items-center justify-between gap-4;
+}
+
+.gallery-warning,
+.gallery-status {
+  @apply mt-3 text-sm leading-6 text-muted;
+}
+
+.gallery-status.is-error {
+  @apply text-danger;
+}
+
+.gallery-empty {
+  @apply mt-4 rounded-lg border border-dashed border-line p-6 text-center text-base text-muted;
+}
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  @apply mt-4 gap-4;
+}
+
+.gallery-card {
+  @apply min-w-0 overflow-hidden rounded-lg border border-line bg-background p-3;
+}
+
+.gallery-card img {
+  @apply block aspect-video w-full rounded-md bg-black object-contain;
+}
+
+.gallery-card-details {
+  @apply mt-3 flex items-center justify-between gap-2 text-sm text-muted;
+}
+
+.gallery-card .button {
+  @apply mt-3 min-h-11 w-full text-sm;
+}
+
+.button-secondary {
+  @apply border border-line bg-raised text-foreground;
+}
+
+.coffee-float {
+  @apply fixed right-5 bottom-5 z-20 grid size-14 place-items-center rounded-full bg-accent text-background shadow-lg transition-transform;
+}
+
+.coffee-float:hover {
+  @apply -translate-y-1;
+}
+
+.coffee-float:focus-visible {
+  @apply outline-2 outline-offset-2 outline-accent;
+}
+
+.coffee-float svg {
+  @apply size-6;
 }
 
 [hidden] {
@@ -454,6 +541,10 @@ footer a {
 }
 
 @media (max-width: 560px) {
+  body {
+    @apply pb-16;
+  }
+
   .topbar {
     @apply h-16 px-5;
   }
@@ -482,6 +573,28 @@ footer a {
     @apply px-[17px] py-[21px];
   }
 
+  .gallery-section {
+    @apply px-[17px] py-[21px];
+  }
+
+  .gallery-heading {
+    @apply items-stretch flex-col;
+  }
+
+  .gallery-heading .button {
+    @apply w-full;
+  }
+
+  .coffee-float {
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    @apply size-12;
+  }
+
+  .workspace-heading {
+    @apply flex-wrap;
+  }
+
   .settings-grid {
     @apply grid-cols-1;
   }
@@ -502,5 +615,17 @@ footer a {
 @media (max-width: 390px) {
   .privacy-note {
     @apply hidden;
+  }
+
+  .source-tabs {
+    @apply gap-x-3;
+  }
+
+  .source-tab {
+    @apply text-sm;
+  }
+
+  .tab-detail {
+    @apply text-xs;
   }
 }

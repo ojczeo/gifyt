@@ -1,4 +1,11 @@
-import { GIFEncoder, applyPalette, quantize } from "https://unpkg.com/gifenc@1.0.3?module";
+import { GIFEncoder, applyPalette, quantize } from "./chrome-extension/vendor/gifenc.js";
+import { clearGalleryGifs, listGalleryGifs, saveGalleryGif } from "./gallery.js";
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
 
 const elements = {
   fileTab: document.querySelector("#file-tab"),
@@ -29,6 +36,13 @@ const elements = {
   quality: document.querySelector("#quality"),
   fps: document.querySelector("#fps"),
   fpsLabel: document.querySelector("#fps-label"),
+  fpsSourceHint: document.querySelector("#fps-source-hint"),
+  saveInGallery: document.querySelector("#save-in-gallery"),
+  settingsStatus: document.querySelector("#settings-status"),
+  clearGallery: document.querySelector("#clear-gallery"),
+  galleryEmpty: document.querySelector("#gallery-empty"),
+  galleryGrid: document.querySelector("#gallery-grid"),
+  galleryStatus: document.querySelector("#gallery-status"),
   theme: document.querySelector("#theme-select"),
   create: document.querySelector("#create-button"),
   progressArea: document.querySelector("#progress-area"),
@@ -46,11 +60,170 @@ const elements = {
 
 const MAX_CLIP_SECONDS = 30;
 const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
+const VIDEO_FILE_EXTENSIONS = new Set([
+  "mp4", "m4v", "mov", "webm", "mkv", "avi", "wmv", "flv", "ogv", "ogg",
+  "3gp", "3g2", "3gpp", "3gp2", "mpg", "mpeg", "mpe", "mpv", "m1v", "m2v",
+  "mpeg4", "mp4v", "mp2", "ts", "mts", "m2t", "m2ts", "vob", "asf", "rm",
+  "rmvb", "divx", "xvid", "mxf", "m2p", "qt", "dv",
+]);
+const VIDEO_MIME_TYPES = new Map([
+  ["mp4", "video/mp4"], ["m4v", "video/mp4"], ["mpeg4", "video/mp4"], ["mp4v", "video/mp4"],
+  ["mov", "video/quicktime"], ["qt", "video/quicktime"], ["webm", "video/webm"],
+  ["mkv", "video/x-matroska"], ["avi", "video/x-msvideo"], ["wmv", "video/x-ms-wmv"],
+  ["flv", "video/x-flv"], ["ogv", "video/ogg"], ["ogg", "video/ogg"],
+  ["3gp", "video/3gpp"], ["3gpp", "video/3gpp"], ["3g2", "video/3gpp2"], ["3gp2", "video/3gpp2"],
+  ["mpg", "video/mpeg"], ["mpeg", "video/mpeg"], ["mpe", "video/mpeg"], ["mpv", "video/mpeg"],
+  ["m1v", "video/mpeg"], ["m2v", "video/mpeg"], ["mp2", "video/mpeg"], ["m2p", "video/mpeg"],
+  ["ts", "video/mp2t"], ["mts", "video/mp2t"], ["m2t", "video/mp2t"], ["m2ts", "video/mp2t"],
+  ["vob", "video/dvd"], ["asf", "video/x-ms-asf"], ["rm", "video/vnd.rn-realvideo"],
+  ["rmvb", "video/vnd.rn-realvideo"], ["divx", "video/divx"], ["xvid", "video/x-xvid"],
+  ["mxf", "application/mxf"], ["dv", "video/dv"],
+]);
+const FPS_PRESETS = [50, 25, 20, 10, 5];
+const PRESET_STORAGE_KEY = "gifyt-last-preset";
 const YTDLP_MODULE_URL = "https://cdn.jsdelivr.net/npm/@project516/yt-dlp-wasm@0.8.0/src/browser.mjs";
 const colorSchemePreference = window.matchMedia("(prefers-color-scheme: dark)");
+const presetControls = [elements.resolution, elements.quality, elements.fps];
 let activeVideoUrl = null;
 let gifUrl = null;
+let galleryObjectUrls = [];
+let sourceFps = null;
+let fpsDetectionToken = 0;
 let loading = false;
+
+function restoreLastPreset() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PRESET_STORAGE_KEY) || "null");
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) return;
+
+    for (const control of presetControls) {
+      const value = saved[control.id];
+      if (typeof value === "string" && Array.from(control.options).some((option) => option.value === value)) {
+        control.value = value;
+      }
+    }
+  } catch {
+    elements.settingsStatus.textContent = "Previous settings could not be loaded from this browser.";
+  }
+}
+
+function saveLastPreset() {
+  try {
+    localStorage.setItem(PRESET_STORAGE_KEY, JSON.stringify(Object.fromEntries(
+      presetControls.map((control) => [control.id, control.value]),
+    )));
+    elements.settingsStatus.textContent = "Your settings are saved on this device.";
+  } catch {
+    elements.settingsStatus.textContent = "Your settings could not be saved in this browser.";
+  }
+}
+
+function updateFpsLabel() {
+  elements.fpsLabel.textContent = `${Number(elements.fps.value)} frames / sec`;
+}
+
+function isVideoFile(file) {
+  const extension = file.name.split(".").pop()?.toLowerCase();
+  return file.type.startsWith("video/") || VIDEO_FILE_EXTENSIONS.has(extension);
+}
+
+function createVideoFileUrl(file) {
+  const extension = file.name.split(".").pop()?.toLowerCase();
+  const type = file.type.startsWith("video/") ? file.type : VIDEO_MIME_TYPES.get(extension) || file.type;
+  const videoFile = type === file.type ? file : new Blob([file], { type });
+  return URL.createObjectURL(videoFile);
+}
+
+function configureFpsOptions(maxFps) {
+  const previous = Number(elements.fps.value);
+  const available = FPS_PRESETS.filter((fps) => fps <= maxFps);
+  if (available.length === 0) available.push(maxFps > 0 ? maxFps : 1);
+
+  elements.fps.replaceChildren(...available.map((fps) => {
+    const option = document.createElement("option");
+    option.value = String(fps);
+    option.textContent = FPS_PRESETS.includes(fps)
+      ? `${fps} FPS${fps === 10 ? " · Balanced" : fps === 5 ? " · Smaller file" : ""}`
+      : `${fps} FPS · source limit`;
+    return option;
+  }));
+
+  const selected = available.includes(previous) ? previous : available.includes(10) ? 10 : available[0];
+  elements.fps.value = String(selected);
+  updateFpsLabel();
+  if (selected !== previous) saveLastPreset();
+}
+
+function measureSourceFps(source, crossOrigin) {
+  if (typeof HTMLVideoElement.prototype.requestVideoFrameCallback !== "function") {
+    return Promise.resolve(null);
+  }
+
+  return new Promise((resolve) => {
+    const probe = document.createElement("video");
+    probe.muted = true;
+    probe.playsInline = true;
+    probe.preload = "auto";
+    probe.setAttribute("aria-hidden", "true");
+    probe.tabIndex = -1;
+    probe.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;z-index:-1";
+    document.body.append(probe);
+
+    let callbackId;
+    let timeoutId;
+    let firstMediaTime;
+    let lastMediaTime;
+    let distinctFrames = 0;
+    let completed = false;
+
+    const finish = () => {
+      if (completed) return;
+      completed = true;
+      window.clearTimeout(timeoutId);
+      if (callbackId !== undefined && typeof probe.cancelVideoFrameCallback === "function") {
+        probe.cancelVideoFrameCallback(callbackId);
+      }
+
+      const elapsed = lastMediaTime - firstMediaTime;
+      const estimate = distinctFrames > 1 && elapsed > 0 ? (distinctFrames - 1) / elapsed : null;
+      probe.pause();
+      probe.removeAttribute("src");
+      probe.load();
+      probe.remove();
+      resolve(Number.isFinite(estimate) && estimate > 0 ? estimate : null);
+    };
+
+    const onFrame = (_now, metadata) => {
+      if (Number.isFinite(metadata.mediaTime) &&
+          (lastMediaTime === undefined || metadata.mediaTime > lastMediaTime)) {
+        firstMediaTime ??= metadata.mediaTime;
+        lastMediaTime = metadata.mediaTime;
+        distinctFrames += 1;
+      }
+
+      const elapsed = lastMediaTime - firstMediaTime;
+      if ((distinctFrames >= 10 && elapsed >= 1) || distinctFrames >= 60) {
+        finish();
+      } else {
+        callbackId = probe.requestVideoFrameCallback(onFrame);
+      }
+    };
+
+    probe.addEventListener("loadedmetadata", () => {
+      callbackId = probe.requestVideoFrameCallback(onFrame);
+      probe.play().catch(finish);
+    }, { once: true });
+    probe.addEventListener("error", finish, { once: true });
+    probe.addEventListener("ended", finish, { once: true });
+    timeoutId = window.setTimeout(finish, 1800);
+    probe.crossOrigin = crossOrigin;
+    probe.src = source;
+    probe.load();
+  });
+}
+
+restoreLastPreset();
+updateFpsLabel();
 
 function getSavedTheme() {
   try {
@@ -153,7 +326,8 @@ function setBusy(isBusy) {
   elements.setEnd.disabled = isBusy;
   elements.resolution.disabled = isBusy;
   elements.quality.disabled = isBusy;
-  elements.fps.disabled = isBusy;
+  elements.fps.disabled = isBusy || sourceFps === null;
+  elements.saveInGallery.disabled = isBusy;
   elements.video.controls = !isBusy;
   dropTarget.setAttribute("aria-disabled", String(isBusy));
 }
@@ -161,7 +335,7 @@ function setBusy(isBusy) {
 function hasValidClip() {
   const start = Number(elements.start.value);
   const end = Number(elements.end.value);
-  return Boolean(elements.video.src) && Number.isFinite(start) && Number.isFinite(end) &&
+  return sourceFps !== null && Boolean(elements.video.src) && Number.isFinite(start) && Number.isFinite(end) &&
     start >= 0 && end > start && end <= elements.video.duration;
 }
 
@@ -175,6 +349,12 @@ function updateClipState() {
 }
 
 function loadVideo(url, { crossOrigin = true } = {}) {
+  fpsDetectionToken += 1;
+  sourceFps = null;
+  elements.fps.disabled = true;
+  elements.fpsSourceHint.textContent = "Checking the video's frame rate…";
+  configureFpsOptions(Number.POSITIVE_INFINITY);
+
   if (crossOrigin) {
     try {
       const parsedUrl = new URL(url);
@@ -474,12 +654,12 @@ elements.fileInput.addEventListener("change", () => {
   const file = elements.fileInput.files?.[0];
   if (!file) return;
   elements.fileInput.value = "";
-  if (!file.type.startsWith("video/")) {
-    showError("Please choose a video file.");
+  if (!isVideoFile(file)) {
+    showError("Choose a video file in a supported format, such as MP4, WebM, MOV, MKV or AVI.");
     return;
   }
   elements.youtubeNote.hidden = true;
-  loadVideo(URL.createObjectURL(file), { crossOrigin: false });
+  loadVideo(createVideoFileUrl(file), { crossOrigin: false });
 });
 
 elements.urlForm.addEventListener("submit", (event) => {
@@ -520,31 +700,56 @@ dropTarget.addEventListener("drop", (event) => {
   if (loading) return;
   const file = event.dataTransfer?.files?.[0];
   if (!file) return;
-  if (!file.type.startsWith("video/")) {
-    showError("Please drop a video file.");
+  if (!isVideoFile(file)) {
+    showError("Drop a video file in a supported format, such as MP4, WebM, MOV, MKV or AVI.");
     return;
   }
   elements.fileInput.value = "";
   setSourceTab("file");
-  loadVideo(URL.createObjectURL(file), { crossOrigin: false });
+  loadVideo(createVideoFileUrl(file), { crossOrigin: false });
 });
 
 elements.video.addEventListener("loadedmetadata", () => {
+  const detectionToken = fpsDetectionToken;
   elements.start.value = "0";
   elements.end.value = (Math.floor(elements.video.duration * 10) / 10).toFixed(1);
   elements.editor.hidden = false;
   elements.progressArea.hidden = true;
   setBusy(false);
   updateClipState();
+
+  measureSourceFps(elements.video.currentSrc, elements.video.crossOrigin).then((measuredFps) => {
+    if (detectionToken !== fpsDetectionToken) return;
+    if (Number.isFinite(measuredFps) && measuredFps > 0) {
+      sourceFps = measuredFps;
+      elements.fpsSourceHint.textContent = `Estimated source: ${sourceFps.toFixed(1)} FPS. Available rates are capped at this estimate.`;
+    } else {
+      sourceFps = 1;
+      elements.fpsSourceHint.textContent = "Could not estimate the source frame rate; limited to 1 FPS.";
+    }
+    configureFpsOptions(sourceFps);
+    setBusy(false);
+    updateClipState();
+  }).catch((error) => {
+    if (detectionToken !== fpsDetectionToken) return;
+    sourceFps = 1;
+    elements.fpsSourceHint.textContent = `Could not estimate the source frame rate; limited to 1 FPS. ${error.message || ""}`.trim();
+    configureFpsOptions(sourceFps);
+    setBusy(false);
+    updateClipState();
+  });
 });
 
 elements.video.addEventListener("error", () => {
   if (!elements.video.src) return;
+  fpsDetectionToken += 1;
+  sourceFps = null;
   setBusy(false);
   elements.editor.hidden = true;
   elements.create.disabled = true;
   elements.progressArea.hidden = true;
-  showError("This video couldn't be loaded. Check the URL, or choose a supported local video file. Remote video hosts must allow CORS.");
+  elements.fpsSourceHint.textContent = "The source frame rate is unavailable because this video could not be decoded.";
+  showError("This video couldn't be decoded. Try MP4 (H.264) or WebM; support for MKV, AVI and other containers depends on your browser. Remote URLs must also allow CORS.");
 });
 
 elements.video.addEventListener("timeupdate", () => {
@@ -584,9 +789,12 @@ elements.playPreview.addEventListener("click", () => {
   });
 });
 
-elements.fps.addEventListener("change", () => {
-  elements.fpsLabel.textContent = `${elements.fps.value} frames / sec`;
-});
+for (const control of presetControls) {
+  control.addEventListener("change", () => {
+    saveLastPreset();
+    if (control === elements.fps) updateFpsLabel();
+  });
+}
 
 for (const input of [elements.start, elements.end]) {
   input.addEventListener("input", () => {
@@ -624,6 +832,72 @@ function updateProgress(done, total) {
   elements.status.textContent = `Encoding frame ${done} of ${total}…`;
 }
 
+function setGalleryStatus(message, isError = false) {
+  elements.galleryStatus.textContent = message;
+  elements.galleryStatus.classList.toggle("is-error", isError);
+}
+
+function releaseGalleryObjectUrls() {
+  for (const url of galleryObjectUrls) URL.revokeObjectURL(url);
+  galleryObjectUrls = [];
+}
+
+async function renderGallery() {
+  releaseGalleryObjectUrls();
+  const gifs = await listGalleryGifs();
+  elements.galleryGrid.replaceChildren();
+  elements.galleryEmpty.hidden = gifs.length > 0;
+  elements.galleryGrid.hidden = gifs.length === 0;
+  elements.clearGallery.disabled = gifs.length === 0;
+
+  if (gifs.length === 0) {
+    elements.galleryEmpty.textContent = "No saved GIFs yet. Turn on “Save generated GIF in my local gallery” before creating one.";
+    setGalleryStatus("");
+    return;
+  }
+
+  const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+  for (const [index, gif] of gifs.entries()) {
+    const created = new Date(gif.createdAt);
+    const objectUrl = URL.createObjectURL(gif.blob);
+    galleryObjectUrls.push(objectUrl);
+
+    const card = document.createElement("article");
+    card.className = "gallery-card";
+
+    const image = document.createElement("img");
+    image.src = objectUrl;
+    image.alt = `Saved GIF ${index + 1}`;
+    image.loading = "lazy";
+
+    const details = document.createElement("div");
+    details.className = "gallery-card-details";
+    const date = document.createElement("span");
+    date.textContent = dateFormatter.format(created);
+    const size = document.createElement("span");
+    size.textContent = `${(gif.blob.size / 1024).toFixed(0)} KB`;
+    details.append(date, size);
+
+    const download = document.createElement("a");
+    download.className = "button button-secondary";
+    download.href = objectUrl;
+    download.download = `gifyt-${created.toISOString().replace(/[:.]/g, "-")}.gif`;
+    download.textContent = "Download GIF";
+
+    card.append(image, details, download);
+    elements.galleryGrid.append(card);
+  }
+  setGalleryStatus("");
+}
+
+renderGallery().catch((error) => {
+  elements.galleryEmpty.hidden = false;
+  elements.galleryEmpty.textContent = "Your saved GIFs could not be loaded.";
+  elements.galleryGrid.hidden = true;
+  elements.clearGallery.disabled = true;
+  setGalleryStatus(error.message || "The local gallery is unavailable.", true);
+});
+
 async function createGif() {
   clearError();
   clearResult();
@@ -647,6 +921,7 @@ async function createGif() {
     return;
   }
 
+  const saveToGallery = elements.saveInGallery.checked;
   setBusy(true);
   elements.progressArea.hidden = false;
   elements.progress.value = 0;
@@ -696,6 +971,22 @@ async function createGif() {
     elements.progress.value = 100;
     elements.progress.textContent = "100%";
     elements.progressPercent.textContent = "100%";
+
+    if (saveToGallery) {
+      try {
+        await saveGalleryGif(blob, width, height);
+      } catch (error) {
+        setGalleryStatus(`Your GIF is ready, but it could not be saved: ${error.message || "local storage is unavailable."}`, true);
+        return;
+      }
+
+      try {
+        await renderGallery();
+        setGalleryStatus("GIF saved to your local gallery.");
+      } catch (error) {
+        setGalleryStatus(`GIF was saved, but the gallery could not be refreshed: ${error.message || "unknown storage error."}`, true);
+      }
+    }
   } catch (error) {
     const reason = error.name === "SecurityError"
       ? "This video host doesn't allow browser access to its frames (CORS). Try a local video file or a different direct video URL."
@@ -708,8 +999,22 @@ async function createGif() {
 }
 
 elements.create.addEventListener("click", createGif);
+elements.clearGallery.addEventListener("click", async () => {
+  if (!window.confirm("Clear all GIFs saved in this browser? This cannot be undone.")) return;
+
+  elements.clearGallery.disabled = true;
+  try {
+    await clearGalleryGifs();
+    await renderGallery();
+    setGalleryStatus("Your local gallery has been cleared.");
+  } catch (error) {
+    elements.clearGallery.disabled = false;
+    setGalleryStatus(`The gallery could not be cleared: ${error.message || "unknown storage error."}`, true);
+  }
+});
 
 window.addEventListener("beforeunload", () => {
   if (activeVideoUrl?.startsWith("blob:")) URL.revokeObjectURL(activeVideoUrl);
   if (gifUrl) URL.revokeObjectURL(gifUrl);
+  releaseGalleryObjectUrls();
 });
