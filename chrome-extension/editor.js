@@ -37,7 +37,11 @@ const elements = {
   gifPreview: document.querySelector("#gif-preview"),
   resultDetails: document.querySelector("#result-details"),
   download: document.querySelector("#download-link"),
-  supportDialog: document.querySelector("#support-dialog"),
+  gifPreviewDialog: document.querySelector("#gif-preview-dialog"),
+  gifPreviewDialogImage: document.querySelector("#gif-preview-dialog-image"),
+  gifPreviewDialogDetails: document.querySelector("#gif-preview-dialog-details"),
+  gifPreviewDialogDownload: document.querySelector("#gif-preview-dialog-download"),
+  supportPromptContent: document.querySelector("#support-prompt-content"),
   supportDontShow: document.querySelector("#support-dont-show"),
   supportPreferenceStatus: document.querySelector("#support-preference-status"),
 };
@@ -50,6 +54,7 @@ let recordedChunks = [];
 let recordedUrl = null;
 let recordedBlob = null;
 let gifUrl = null;
+let gifPreviewObjectUrl = null;
 let recordingTimer = null;
 let recordingStartedAt = 0;
 let recordedDuration = 0;
@@ -88,13 +93,26 @@ function updateClipState() {
   elements.stopPreview.disabled = elements.video.paused || !hasValidClip();
 }
 
-function showSupportPrompt() {
+function shouldShowSupportPrompt() {
   try {
-    if (localStorage.getItem(SUPPORT_PROMPT_STORAGE_KEY) === "true") return;
+    return localStorage.getItem(SUPPORT_PROMPT_STORAGE_KEY) !== "true";
   } catch {
     elements.supportPreferenceStatus.textContent = "This preference cannot be saved in this browser.";
+    return true;
   }
-  if (!elements.supportDialog.open) elements.supportDialog.showModal();
+}
+
+function openGifPreview(blob, filename, details, includeSupport = false) {
+  if (gifPreviewObjectUrl) URL.revokeObjectURL(gifPreviewObjectUrl);
+  gifPreviewObjectUrl = URL.createObjectURL(blob);
+  elements.gifPreviewDialogImage.src = gifPreviewObjectUrl;
+  elements.gifPreviewDialogDetails.textContent = details;
+  elements.gifPreviewDialogDownload.href = gifPreviewObjectUrl;
+  elements.gifPreviewDialogDownload.download = filename;
+  const showSupport = includeSupport && shouldShowSupportPrompt();
+  elements.supportPromptContent.hidden = !showSupport;
+  elements.gifPreviewDialog.classList.toggle("has-support", showSupport);
+  elements.gifPreviewDialog.showModal();
 }
 
 function formatFileSize(bytes) {
@@ -304,7 +322,7 @@ async function createGif() {
     elements.status.textContent = "Your GIF is ready.";
     elements.progress.value = 100;
     elements.progressPercent.textContent = "100%";
-    showSupportPrompt();
+    openGifPreview(blob, "gifyt.gif", elements.resultDetails.textContent, true);
   } catch (error) {
     showError(error.message || "Something went wrong while creating your GIF.");
     elements.status.textContent = "Couldn't create this GIF.";
@@ -393,6 +411,15 @@ elements.supportDontShow.addEventListener("change", () => {
     elements.supportPreferenceStatus.textContent = "Could not save this preference; the prompt may appear again.";
   }
 });
+elements.gifPreviewDialog.addEventListener("click", (event) => {
+  if (event.target === elements.gifPreviewDialog) elements.gifPreviewDialog.close();
+});
+elements.gifPreviewDialog.addEventListener("close", () => {
+  elements.gifPreviewDialogImage.removeAttribute("src");
+  elements.gifPreviewDialogDownload.removeAttribute("href");
+  if (gifPreviewObjectUrl) URL.revokeObjectURL(gifPreviewObjectUrl);
+  gifPreviewObjectUrl = null;
+});
 for (const input of [elements.start, elements.end]) {
   input.addEventListener("input", () => {
     const timestamp = Number(input.value);
@@ -404,6 +431,74 @@ for (const input of [elements.start, elements.end]) {
     updateClipState();
   });
 }
+function setBothClipPointsAtPlayhead() {
+  const duration = Number.isFinite(elements.video.duration) ? elements.video.duration : recordedDuration;
+  if (!Number.isFinite(elements.video.currentTime) || !Number.isFinite(duration)) return;
+  const timestamp = Math.max(
+    0,
+    Math.min(
+      Math.round(elements.video.currentTime * 10),
+      Math.floor(duration * 10),
+    ),
+  ) / 10;
+  elements.start.value = timestamp.toFixed(1);
+  elements.end.value = timestamp.toFixed(1);
+  updateClipState();
+  clearError();
+  clearResult();
+}
+
+document.addEventListener("keydown", (event) => {
+  if (event.altKey || event.ctrlKey || event.metaKey || document.querySelector("dialog[open]")) return;
+  if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable='true']")) return;
+
+  const shortcut = event.key.toLowerCase();
+  const isArrow = event.key === "ArrowLeft" || event.key === "ArrowRight";
+  const isLetterShortcut = !event.shiftKey && ["e", "s", "d", "p", "l"].includes(shortcut);
+  if (!isArrow && !isLetterShortcut) return;
+  if (!elements.video.src) return;
+
+  if (isLetterShortcut) {
+    event.preventDefault();
+    switch (shortcut) {
+      case "e":
+        elements.setEnd.click();
+        break;
+      case "s":
+        elements.setStart.click();
+        break;
+      case "d":
+        setBothClipPointsAtPlayhead();
+        break;
+      case "p":
+        if (elements.video.paused || elements.video.ended) elements.playPreview.click();
+        else elements.video.pause();
+        break;
+      case "l":
+        elements.loopPreview.click();
+        break;
+    }
+    return;
+  }
+
+  const duration = Number.isFinite(elements.video.duration) ? elements.video.duration : recordedDuration;
+  if (!Number.isFinite(duration) || duration <= 0) return;
+  event.preventDefault();
+  const direction = event.key === "ArrowLeft" ? -1 : 1;
+  const input = event.shiftKey ? elements.end : elements.start;
+  const other = event.shiftKey ? elements.start : elements.end;
+  const current = Math.round(Number(input.value) * 10);
+  const otherTime = Math.round(Number(other.value) * 10);
+  const max = Math.floor(duration * 10);
+  const lower = event.shiftKey ? otherTime + 1 : 0;
+  const upper = event.shiftKey ? max : otherTime - 1;
+  if (!Number.isFinite(current) || !Number.isFinite(otherTime) || lower > upper) return;
+  const next = Math.min(upper, Math.max(lower, current + direction));
+
+  if (next === current) return;
+  input.value = (next / 10).toFixed(1);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+});
 
 window.addEventListener("beforeunload", () => {
   clearInterval(recordingTimer);

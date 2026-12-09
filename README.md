@@ -25,9 +25,12 @@ Downloads are limited to 500 MB. Set the start and end times, preview the clip,
 select a GIF resolution, color quality, and frame rate, then create and download
 your GIF. Use the video timeline and **Set start** / **Set end** to place trim
 points at the current playhead position, then **Play preview** to replay the
-selected range. **Original video properties** shows the source file's name, type,
-size, dimensions, duration, and estimated frame rate. Common containers such as
-MP4, WebM, MOV, MKV, AVI, WMV, FLV, OGV, 3GP, MPEG, and TS can be selected;
+selected range. Use **Left** / **Right** to adjust the start by 0.1 seconds, or
+**Shift+Left** / **Shift+Right** to adjust the end. **S** sets the start,
+**E** the end, **D** sets both to the playhead, **P** toggles playback, and **L**
+toggles looping. **Original video properties** shows the source file's name,
+type, size, dimensions, duration, and estimated frame rate. Common containers
+such as MP4, WebM, MOV, MKV, AVI, WMV, FLV, OGV, 3GP, MPEG, and TS can be selected;
 actual playback depends on the codecs
 supported by the browser, with MP4 (H.264) and WebM working in the most browsers.
 Available GIF frame rates are limited to the source video's estimated frame rate.
@@ -36,9 +39,10 @@ or use **Stop preview** to pause it immediately.
 The last selected resolution, color quality, and frame rate are remembered in
 this browser. Check **Save generated GIF in my local gallery** to keep a GIF in
 this browser's local storage; clearing this site's browser data may delete saved
-GIFs. Use **Clear gallery** to remove them.
-After each GIF is created, a support prompt links to Buy Me a Coffee. You can
-dismiss future prompts using its checkbox; the choice is stored locally.
+GIFs. Use **Clear gallery** to remove them. Click a saved GIF thumbnail to
+preview it in a popup. New GIFs open in the same popup with a download link;
+the support prompt appears there too unless you previously dismissed it.
+The checkbox choice is stored locally.
 
 ### Advanced: remote video URLs
 

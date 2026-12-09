@@ -180,7 +180,7 @@
             </label>
             <span id="duration-label" class="duration-label">0.0 SEC</span>
           </div>
-          <p class="field-hint clip-hint">Tip: use the video controls to find the moment, then set the start and end.</p>
+          <p class="field-hint clip-hint">Tip: use the video controls to find the moment, then set the start and end. ←/→ adjusts start; Shift+←/→ adjusts end by 0.1 sec. S=start, E=end, D=both, P=play/pause, L=loop.</p>
         </div>
         <dialog id="video-properties-dialog" class="video-properties-dialog" aria-labelledby="video-properties-title">
           <form method="dialog" class="dialog-heading">
@@ -288,25 +288,32 @@
 
       <p class="bottom-note">Made for the moments worth replaying<span class="accent">.</span></p>
     </main>
-    <footer><span>gifyt © 2026 · <a href="https://github.com/ojczeo/gifyt" target="_blank" rel="noreferrer">GitHub project</a></span><span>Free &amp; open source · <a href="https://buymeacoffee.com/codelaborer" target="_blank" rel="noreferrer">Buy me a coffee</a> · <a href="https://github.com/Project516/yt-dlp-wasm" target="_blank" rel="noreferrer">yt-dlp-wasm</a> (AGPL-3.0-or-later) · <a href="https://github.com/mattdesl/gifenc" target="_blank" rel="noreferrer">gifenc</a> (MIT)</span></footer>
-    <dialog id="support-dialog" class="support-dialog" aria-labelledby="support-dialog-title">
+    <footer><span>gifyt © 2026 · <a href="https://github.com/ojczeo" target="_blank" rel="noreferrer">by ojczeo</a> · <a href="https://github.com/ojczeo/gifyt" target="_blank" rel="noreferrer">GitHub project</a></span><span>Free &amp; open source · <a href="https://buymeacoffee.com/codelaborer" target="_blank" rel="noreferrer">Buy me a coffee</a> · <a href="https://github.com/Project516/yt-dlp-wasm" target="_blank" rel="noreferrer">yt-dlp-wasm</a> (AGPL-3.0-or-later) · <a href="https://github.com/mattdesl/gifenc" target="_blank" rel="noreferrer">gifenc</a> (MIT)</span></footer>
+    <dialog id="gif-preview-dialog" class="gif-preview-dialog" aria-labelledby="gif-preview-title">
       <form method="dialog" class="dialog-heading">
         <div>
-          <p class="step-label">SUPPORT GIFYT</p>
-          <h2 id="support-dialog-title">Enjoying gifyt?</h2>
+          <p class="step-label">GIF PREVIEW</p>
+          <h2 id="gif-preview-title">GIF preview</h2>
         </div>
         <button class="dialog-close" type="submit" aria-label="Close dialog">×</button>
       </form>
-      <p class="support-copy">If gifyt saved you time, consider supporting its development. Every coffee helps keep it free and watermark-free.</p>
-      <a class="coffee-button-link" href="https://buymeacoffee.com/codelaborer" target="_blank" rel="noreferrer" aria-label="Buy me a coffee">
-        <img class="coffee-button-image" src="./assets/buymeacoffee-button.png" alt="" width="545" height="153">
-      </a>
-      <label class="checkbox-field support-dismiss-field" for="support-dont-show">
-        <input id="support-dont-show" type="checkbox">
-        <span>Don't show this again</span>
-      </label>
-      <p class="field-hint">This preference is saved locally. Clearing this app's stored data resets it; clearing cached files alone may not.</p>
-      <p id="support-preference-status" class="field-hint" role="status" aria-live="polite"></p>
+      <img id="gif-preview-dialog-image" class="gif-preview-image" alt="Animated GIF preview">
+      <div class="gif-preview-actions">
+        <p id="gif-preview-dialog-details" class="field-hint"></p>
+        <a id="gif-preview-dialog-download" class="button button-primary" download="gifyt.gif">Download GIF <span aria-hidden="true">↓</span></a>
+      </div>
+      <section id="support-prompt-content" class="gif-preview-support" hidden>
+        <p class="support-copy">If gifyt saved you time, consider supporting its development. Every coffee helps keep it free and watermark-free.</p>
+        <a class="coffee-button-link" href="https://buymeacoffee.com/codelaborer" target="_blank" rel="noreferrer" aria-label="Buy me a coffee">
+          <img class="coffee-button-image" src="./assets/buymeacoffee-button.png" alt="" width="545" height="153">
+        </a>
+        <label class="checkbox-field support-dismiss-field" for="support-dont-show">
+          <input id="support-dont-show" type="checkbox">
+          <span>Don't show this again</span>
+        </label>
+        <p class="field-hint">This preference is saved locally. Clearing this app's stored data resets it; clearing cached files alone may not.</p>
+        <p id="support-preference-status" class="field-hint" role="status" aria-live="polite"></p>
+      </section>
     </dialog>
     <a class="coffee-float" href="https://buymeacoffee.com/codelaborer" target="_blank" rel="noreferrer" aria-label="Buy me a coffee" title="Buy me a coffee">
       <img src="./assets/buymeacoffee-button.png" alt="" width="545" height="153">

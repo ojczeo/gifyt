@@ -580,6 +580,19 @@ footer a {
   @apply block aspect-video w-full rounded-md bg-black object-contain;
 }
 
+.gallery-preview-button {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: zoom-in;
+}
+
+.gallery-preview-button:focus-visible {
+  @apply outline-2 outline-offset-2 outline-accent;
+}
+
 .gallery-card-details {
   @apply mt-3 flex items-center justify-between gap-2 text-sm text-muted;
 }
@@ -610,12 +623,41 @@ footer a {
   @apply block shadow-lg;
 }
 
-.support-dialog {
-  @apply m-auto max-h-[85vh] w-[min(90vw,440px)] overflow-y-auto rounded-xl border border-line bg-surface p-6 text-foreground shadow-2xl;
+.gif-preview-dialog {
+  width: min(94vw, 960px);
+  max-width: calc(100% - 32px);
+  max-height: 90vh;
+  @apply m-auto overflow-y-auto rounded-xl border border-line bg-surface p-6 text-foreground shadow-2xl;
 }
 
-.support-dialog::backdrop {
+.gif-preview-dialog::backdrop {
   @apply bg-black/60;
+}
+
+.gif-preview-image {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 65vh;
+  height: auto;
+  margin: 0 auto;
+  @apply rounded-md bg-black object-contain;
+}
+
+.gif-preview-dialog.has-support .gif-preview-image {
+  max-height: 42vh;
+}
+
+.gif-preview-actions {
+  @apply mt-4 flex items-center justify-between gap-4;
+}
+
+.gif-preview-actions .field-hint {
+  @apply m-0;
+}
+
+.gif-preview-support {
+  @apply mt-5 border-t border-line pt-4;
 }
 
 .support-copy {
@@ -635,7 +677,7 @@ footer a {
   @apply text-sm;
 }
 
-.support-dialog .field-hint {
+.gif-preview-support .field-hint {
   @apply mt-3 text-xs leading-5;
 }
 
@@ -695,6 +737,18 @@ footer a {
 
   .coffee-float img {
     width: min(42vw, 150px);
+  }
+
+  .gif-preview-dialog {
+    @apply p-[17px];
+  }
+
+  .gif-preview-actions {
+    @apply items-stretch flex-col;
+  }
+
+  .gif-preview-actions .button {
+    @apply w-full;
   }
 
   .workspace-heading {

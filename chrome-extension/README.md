@@ -16,7 +16,12 @@ downloading their media files or sending video to a server.
 6. Trim the captured clip, use **Captured video properties** to inspect the
    recording, choose GIF settings, and download the result. Preview loops by
    default; uncheck **Loop preview** to stop at the trim point, or use **Stop
-   preview** to pause immediately.
+   preview** to pause immediately. Use **Left** / **Right** to adjust the start
+   by 0.1 seconds, or **Shift+Left** / **Shift+Right** to adjust the end.
+   **S** sets the start, **E** the end, **D** sets both to the playhead, **P**
+   toggles playback, and **L** toggles looping. After creating a GIF, a preview
+   popup opens with a download link and the support prompt unless it was
+   previously dismissed.
 
 The browser's sharing prompt is required by Chrome. The extension captures the
 selected tab's visible content (not the original media stream), records no
