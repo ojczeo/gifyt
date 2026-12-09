@@ -340,7 +340,7 @@ video {
 }
 
 .timeline-markers {
-  @apply mt-3 flex justify-end gap-2;
+  @apply mt-3 flex flex-wrap items-center justify-start gap-2;
 }
 
 .timeline-marker {
@@ -355,12 +355,16 @@ video {
   @apply cursor-not-allowed opacity-40;
 }
 
+.loop-preview-field {
+  @apply mt-2;
+}
+
 .video-badge {
   @apply absolute top-[10px] left-[10px] rounded-[3px] border border-white/15 bg-black/75 px-[7px] py-[5px] text-xs tracking-[0.6px] text-lime-100 pointer-events-none;
 }
 
 .video-properties-button {
-  @apply mt-3;
+  margin-left: auto;
 }
 
 .video-properties-dialog {
@@ -589,7 +593,7 @@ footer a {
 }
 
 .coffee-float {
-  @apply fixed right-5 bottom-5 z-20 grid size-14 place-items-center rounded-full bg-accent text-background shadow-lg transition-transform;
+  @apply fixed right-5 bottom-5 z-20 block rounded-md transition-transform;
 }
 
 .coffee-float:hover {
@@ -600,8 +604,39 @@ footer a {
   @apply outline-2 outline-offset-2 outline-accent;
 }
 
-.coffee-float svg {
-  @apply size-6;
+.coffee-float img {
+  width: 170px;
+  height: auto;
+  @apply block shadow-lg;
+}
+
+.support-dialog {
+  @apply m-auto max-h-[85vh] w-[min(90vw,440px)] overflow-y-auto rounded-xl border border-line bg-surface p-6 text-foreground shadow-2xl;
+}
+
+.support-dialog::backdrop {
+  @apply bg-black/60;
+}
+
+.support-copy {
+  @apply mt-0 mb-4 text-base leading-7 text-muted;
+}
+
+.coffee-button-link {
+  @apply mb-4 flex justify-center;
+}
+
+.coffee-button-image {
+  width: min(100%, 220px);
+  height: auto;
+}
+
+.support-dismiss-field {
+  @apply text-sm;
+}
+
+.support-dialog .field-hint {
+  @apply mt-3 text-xs leading-5;
 }
 
 [hidden] {
@@ -656,7 +691,10 @@ footer a {
   .coffee-float {
     right: max(14px, env(safe-area-inset-right));
     bottom: max(14px, env(safe-area-inset-bottom));
-    @apply size-12;
+  }
+
+  .coffee-float img {
+    width: min(42vw, 150px);
   }
 
   .workspace-heading {

@@ -36,6 +36,8 @@ const elements = {
   videoPropertyDuration: document.querySelector("#video-property-duration"),
   videoPropertyFps: document.querySelector("#video-property-fps"),
   playPreview: document.querySelector("#play-preview"),
+  stopPreview: document.querySelector("#stop-preview"),
+  loopPreview: document.querySelector("#loop-preview"),
   setStart: document.querySelector("#set-start"),
   setEnd: document.querySelector("#set-end"),
   start: document.querySelector("#start-time"),
@@ -63,12 +65,16 @@ const elements = {
   resultDetails: document.querySelector("#result-details"),
   download: document.querySelector("#download-link"),
   error: document.querySelector("#error-message"),
+  supportDialog: document.querySelector("#support-dialog"),
+  supportDontShow: document.querySelector("#support-dont-show"),
+  supportPreferenceStatus: document.querySelector("#support-preference-status"),
   corsNotice: document.querySelector("#cors-notice"),
   corsDetail: document.querySelector("#cors-detail"),
 };
 
 const MAX_CLIP_SECONDS = 30;
 const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
+const SUPPORT_PROMPT_STORAGE_KEY = "gifyt-support-prompt-hidden";
 const VIDEO_FILE_EXTENSIONS = new Set([
   "mp4", "m4v", "mov", "webm", "mkv", "avi", "wmv", "flv", "ogv", "ogg",
   "3gp", "3g2", "3gpp", "3gp2", "mpg", "mpeg", "mpe", "mpv", "m1v", "m2v",
@@ -181,6 +187,15 @@ function updateVideoProperties() {
   elements.videoPropertyFps.textContent = sourceFpsEstimated
     ? `~${sourceFps.toFixed(1)} FPS (estimated)`
     : "Unavailable";
+}
+
+function showSupportPrompt() {
+  try {
+    if (localStorage.getItem(SUPPORT_PROMPT_STORAGE_KEY) === "true") return;
+  } catch {
+    elements.supportPreferenceStatus.textContent = "This preference cannot be saved in this browser.";
+  }
+  if (!elements.supportDialog.open) elements.supportDialog.showModal();
 }
 
 function configureFpsOptions(maxFps) {
@@ -395,6 +410,7 @@ function updateClipState() {
   elements.duration.textContent = `${Number.isFinite(clipDuration) && clipDuration > 0 ? clipDuration.toFixed(1) : "0.0"} SEC`;
   elements.create.disabled = loading || !hasValidClip();
   elements.playPreview.disabled = loading || !hasValidClip();
+  elements.stopPreview.disabled = loading || elements.video.paused || !hasValidClip();
 }
 
 function loadVideo(url, { crossOrigin = true, sourceInfo = null } = {}) {
@@ -854,7 +870,12 @@ elements.video.addEventListener("error", () => {
 
 elements.video.addEventListener("timeupdate", () => {
   if (!elements.video.paused && elements.video.currentTime >= Number(elements.end.value)) {
-    elements.video.currentTime = Number(elements.start.value);
+    if (elements.loopPreview.checked) {
+      elements.video.currentTime = Number(elements.start.value);
+    } else {
+      elements.video.pause();
+      elements.video.currentTime = Number(elements.end.value);
+    }
   }
 });
 
@@ -887,6 +908,22 @@ elements.playPreview.addEventListener("click", () => {
       ? "The browser blocked video playback. Use the video controls to try again."
       : error.message || "The video preview could not be played.");
   });
+});
+elements.stopPreview.addEventListener("click", () => elements.video.pause());
+elements.video.addEventListener("play", updateClipState);
+elements.video.addEventListener("pause", updateClipState);
+elements.supportDontShow.addEventListener("change", () => {
+  try {
+    if (elements.supportDontShow.checked) {
+      localStorage.setItem(SUPPORT_PROMPT_STORAGE_KEY, "true");
+      elements.supportPreferenceStatus.textContent = "Saved. The prompt will stay hidden until this app's local data is cleared.";
+    } else {
+      localStorage.removeItem(SUPPORT_PROMPT_STORAGE_KEY);
+      elements.supportPreferenceStatus.textContent = "The prompt may appear after your next GIF.";
+    }
+  } catch {
+    elements.supportPreferenceStatus.textContent = "Could not save this preference; the prompt may appear again.";
+  }
 });
 
 for (const control of presetControls) {
@@ -1071,6 +1108,7 @@ async function createGif() {
     elements.progress.value = 100;
     elements.progress.textContent = "100%";
     elements.progressPercent.textContent = "100%";
+    showSupportPrompt();
 
     if (saveToGallery) {
       try {

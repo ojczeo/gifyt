@@ -49,11 +49,17 @@
             <video id="video" controls playsinline preload="metadata"></video>
             <span class="video-badge">CAPTURE PREVIEW</span>
           </div>
-          <div class="timeline-markers" role="group" aria-label="Video preview and GIF trim controls">
+          <div class="timeline-markers" role="group" aria-label="Video preview, trim, and properties controls">
             <button id="play-preview" class="timeline-marker" type="button" disabled>Play preview</button>
+            <button id="stop-preview" class="timeline-marker" type="button" disabled>Stop preview</button>
             <button id="set-start" class="timeline-marker" type="button">Set start</button>
             <button id="set-end" class="timeline-marker" type="button">Set end</button>
+            <button id="show-video-properties" class="timeline-marker video-properties-button" type="button" aria-label="Show captured video properties" title="Captured video properties" disabled>Video properties</button>
           </div>
+          <label class="loop-preview-field" for="loop-preview">
+            <input id="loop-preview" type="checkbox" checked>
+            <span>Loop preview</span>
+          </label>
           <div class="clip-fields">
             <label class="time-field">
               <span>START <span class="time-unit">SEC</span></span>
@@ -67,7 +73,6 @@
             <span id="duration-label" class="duration-label">0.0 SEC</span>
           </div>
           <p class="field-hint clip-hint">Use the video controls to find the moment, then set the start and end.</p>
-          <button id="show-video-properties" class="button button-dark video-properties-button" type="button" disabled>Captured video properties</button>
           <dialog id="video-properties-dialog" class="video-properties-dialog" aria-labelledby="video-properties-title">
             <form method="dialog" class="dialog-heading">
               <div>
@@ -140,6 +145,25 @@
             </div>
           </div>
         </div>
+        <dialog id="support-dialog" class="support-dialog" aria-labelledby="support-dialog-title">
+          <form method="dialog" class="dialog-heading">
+            <div>
+              <p class="step-label">SUPPORT GIFYT</p>
+              <h2 id="support-dialog-title">Enjoying gifyt?</h2>
+            </div>
+            <button class="dialog-close" type="submit" aria-label="Close dialog">×</button>
+          </form>
+          <p class="support-copy">If gifyt saved you time, consider supporting its development. Every coffee helps keep it free and watermark-free.</p>
+          <a class="coffee-button-link" href="https://buymeacoffee.com/codelaborer" target="_blank" rel="noreferrer" aria-label="Buy me a coffee">
+            <img class="coffee-button-image" src="./assets/buymeacoffee-button.png" alt="" width="545" height="153">
+          </a>
+          <label class="support-dismiss-field" for="support-dont-show">
+            <input id="support-dont-show" type="checkbox">
+            <span>Don't show this again</span>
+          </label>
+          <p class="field-hint">This preference is saved locally. Clearing this app's stored data resets it; clearing cached files alone may not.</p>
+          <p id="support-preference-status" class="field-hint" role="status" aria-live="polite"></p>
+        </dialog>
       </section>
       <p class="bottom-note">Made for the moments worth replaying<span class="accent">.</span></p>
     </main>

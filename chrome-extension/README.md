@@ -14,7 +14,9 @@ downloading their media files or sending video to a server.
    playback. Return to the gifyt tab and stop recording when ready. Captures
    stop automatically after 30 seconds.
 6. Trim the captured clip, use **Captured video properties** to inspect the
-   recording, choose GIF settings, and download the result.
+   recording, choose GIF settings, and download the result. Preview loops by
+   default; uncheck **Loop preview** to stop at the trim point, or use **Stop
+   preview** to pause immediately.
 
 The browser's sharing prompt is required by Chrome. The extension captures the
 selected tab's visible content (not the original media stream), records no
@@ -24,5 +26,8 @@ while recording. Video site terms and copyright still apply.
 The extension does not download remote video URLs; it records a browser tab.
 Use **Remote video URLs (advanced)** in the editor to open the web app's URL
 mode and follow its CORS/proxy setup guide.
+GIFs have no watermark, and captures are processed locally without an account.
+The extension does not include analytics, but Chrome may retain browser history
+or other records outside gifyt's control.
 
 The GIF encoder is gifenc 1.0.3 (MIT); its license is in `vendor/LICENSE-gifenc.md`.

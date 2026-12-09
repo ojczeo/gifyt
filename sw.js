@@ -1,4 +1,4 @@
-const CACHE_NAME = "gifyt-v8";
+const CACHE_NAME = "gifyt-v11";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -7,6 +7,7 @@ const APP_SHELL = [
   "./tailwind.css",
   "./manifest.webmanifest",
   "./icon.svg",
+  "./assets/buymeacoffee-button.png",
   "./chrome-extension/vendor/gifenc.js"
 ];
 

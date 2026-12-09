@@ -20,6 +20,8 @@ const elements = {
   end: document.querySelector("#end-time"),
   duration: document.querySelector("#duration-label"),
   playPreview: document.querySelector("#play-preview"),
+  stopPreview: document.querySelector("#stop-preview"),
+  loopPreview: document.querySelector("#loop-preview"),
   setStart: document.querySelector("#set-start"),
   setEnd: document.querySelector("#set-end"),
   resolution: document.querySelector("#resolution"),
@@ -35,9 +37,13 @@ const elements = {
   gifPreview: document.querySelector("#gif-preview"),
   resultDetails: document.querySelector("#result-details"),
   download: document.querySelector("#download-link"),
+  supportDialog: document.querySelector("#support-dialog"),
+  supportDontShow: document.querySelector("#support-dont-show"),
+  supportPreferenceStatus: document.querySelector("#support-preference-status"),
 };
 
 const MAX_CLIP_SECONDS = 30;
+const SUPPORT_PROMPT_STORAGE_KEY = "gifyt-support-prompt-hidden";
 let recorder = null;
 let captureStream = null;
 let recordedChunks = [];
@@ -79,6 +85,16 @@ function updateClipState() {
   elements.duration.textContent = `${Number.isFinite(duration) && duration > 0 ? duration.toFixed(1) : "0.0"} SEC`;
   elements.create.disabled = encoding || !hasValidClip();
   elements.playPreview.disabled = !hasValidClip();
+  elements.stopPreview.disabled = elements.video.paused || !hasValidClip();
+}
+
+function showSupportPrompt() {
+  try {
+    if (localStorage.getItem(SUPPORT_PROMPT_STORAGE_KEY) === "true") return;
+  } catch {
+    elements.supportPreferenceStatus.textContent = "This preference cannot be saved in this browser.";
+  }
+  if (!elements.supportDialog.open) elements.supportDialog.showModal();
 }
 
 function formatFileSize(bytes) {
@@ -288,6 +304,7 @@ async function createGif() {
     elements.status.textContent = "Your GIF is ready.";
     elements.progress.value = 100;
     elements.progressPercent.textContent = "100%";
+    showSupportPrompt();
   } catch (error) {
     showError(error.message || "Something went wrong while creating your GIF.");
     elements.status.textContent = "Couldn't create this GIF.";
@@ -320,7 +337,12 @@ elements.showVideoProperties.addEventListener("click", () => {
 });
 elements.video.addEventListener("timeupdate", () => {
   if (!elements.video.paused && elements.video.currentTime >= Number(elements.end.value)) {
-    elements.video.currentTime = Number(elements.start.value);
+    if (elements.loopPreview.checked) {
+      elements.video.currentTime = Number(elements.start.value);
+    } else {
+      elements.video.pause();
+      elements.video.currentTime = Number(elements.end.value);
+    }
   }
 });
 elements.setStart.addEventListener("click", () => {
@@ -354,6 +376,22 @@ elements.playPreview.addEventListener("click", () => {
   elements.video.pause();
   elements.video.currentTime = Number(elements.start.value);
   elements.video.play().catch((error) => showError(error.message || "The video preview could not be played."));
+});
+elements.stopPreview.addEventListener("click", () => elements.video.pause());
+elements.video.addEventListener("play", updateClipState);
+elements.video.addEventListener("pause", updateClipState);
+elements.supportDontShow.addEventListener("change", () => {
+  try {
+    if (elements.supportDontShow.checked) {
+      localStorage.setItem(SUPPORT_PROMPT_STORAGE_KEY, "true");
+      elements.supportPreferenceStatus.textContent = "Saved. The prompt will stay hidden until this app's local data is cleared.";
+    } else {
+      localStorage.removeItem(SUPPORT_PROMPT_STORAGE_KEY);
+      elements.supportPreferenceStatus.textContent = "The prompt may appear after your next GIF.";
+    }
+  } catch {
+    elements.supportPreferenceStatus.textContent = "Could not save this preference; the prompt may appear again.";
+  }
 });
 for (const input of [elements.start, elements.end]) {
   input.addEventListener("input", () => {

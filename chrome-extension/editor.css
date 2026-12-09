@@ -265,6 +265,7 @@ video {
 
 .timeline-markers {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 12px;
 }
@@ -282,6 +283,24 @@ video {
 .timeline-marker:disabled {
   cursor: not-allowed;
   opacity: 0.4;
+}
+
+.loop-preview-field,
+.support-dismiss-field {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 10px;
+  color: var(--foreground);
+  font-size: 13px;
+}
+
+.loop-preview-field input,
+.support-dismiss-field input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--accent);
 }
 
 .clip-fields {
@@ -348,7 +367,7 @@ video {
 }
 
 .video-properties-button {
-  margin-top: 12px;
+  margin-left: auto;
 }
 
 .video-properties-dialog {
@@ -428,6 +447,53 @@ video {
   font-size: 12px;
   font-weight: 600;
   text-align: right;
+}
+
+.support-dialog {
+  width: min(90vw, 440px);
+  max-width: calc(100% - 32px);
+  max-height: 85vh;
+  overflow-y: auto;
+  margin: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 22px;
+  color: var(--foreground);
+  box-shadow: 0 22px 70px rgb(0 0 0 / 40%);
+}
+
+.support-dialog::backdrop {
+  background: rgb(0 0 0 / 65%);
+}
+
+.support-copy {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.coffee-button-link {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.coffee-button-image {
+  display: block;
+  width: min(100%, 220px);
+  height: auto;
+}
+
+.support-dialog .field-hint {
+  margin-top: 10px;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.support-dialog .support-dismiss-field + .field-hint {
+  margin-top: 10px;
 }
 
 .remote-url-guide {
