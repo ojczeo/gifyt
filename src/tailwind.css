@@ -267,6 +267,30 @@ h2 {
   @apply mt-0;
 }
 
+.remote-url-guide {
+  @apply mt-4 rounded-md border border-line bg-foreground/[0.01] p-3;
+}
+
+.remote-url-guide summary {
+  @apply cursor-pointer text-sm font-semibold text-foreground;
+}
+
+.remote-url-guide-content {
+  @apply mt-3 grid gap-2;
+}
+
+.remote-url-guide-content h3 {
+  @apply m-0 text-sm font-semibold;
+}
+
+.remote-url-guide-content p {
+  @apply m-0 text-sm leading-[1.6] text-muted;
+}
+
+.remote-url-guide-content a {
+  @apply text-accent underline underline-offset-2;
+}
+
 .button {
   @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-[17px] rounded-md border-0 px-5 text-base font-semibold no-underline transition;
 }
@@ -333,6 +357,50 @@ video {
 
 .video-badge {
   @apply absolute top-[10px] left-[10px] rounded-[3px] border border-white/15 bg-black/75 px-[7px] py-[5px] text-xs tracking-[0.6px] text-lime-100 pointer-events-none;
+}
+
+.video-properties-button {
+  @apply mt-3;
+}
+
+.video-properties-dialog {
+  @apply m-auto max-h-[85vh] w-[min(90vw,480px)] overflow-y-auto rounded-lg border border-line bg-background p-5 text-foreground shadow-2xl;
+}
+
+.video-properties-dialog::backdrop {
+  @apply bg-black/60;
+}
+
+.dialog-heading {
+  @apply mb-4 flex items-start justify-between gap-4;
+}
+
+.dialog-heading h2 {
+  @apply mt-1;
+}
+
+.dialog-heading .step-label {
+  @apply m-0;
+}
+
+.dialog-close {
+  @apply grid size-11 flex-none place-items-center rounded-md border border-line bg-raised text-xl text-foreground;
+}
+
+.video-properties-list {
+  @apply m-0 grid gap-3;
+}
+
+.video-properties-row {
+  @apply grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] items-baseline gap-4 border-b border-line pb-2;
+}
+
+.video-properties-row dt {
+  @apply text-sm text-muted;
+}
+
+.video-properties-row dd {
+  @apply m-0 break-all text-right text-sm font-medium;
 }
 
 .clip-fields {

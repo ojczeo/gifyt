@@ -347,6 +347,123 @@ video {
   margin-top: 9px;
 }
 
+.video-properties-button {
+  margin-top: 12px;
+}
+
+.video-properties-dialog {
+  width: min(90vw, 480px);
+  max-width: calc(100% - 32px);
+  max-height: 85vh;
+  overflow-y: auto;
+  margin: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--background);
+  padding: 22px;
+  color: var(--foreground);
+  box-shadow: 0 22px 70px rgb(0 0 0 / 40%);
+}
+
+.video-properties-dialog::backdrop {
+  background: rgb(0 0 0 / 65%);
+}
+
+.dialog-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.dialog-heading h2 {
+  margin-top: 8px;
+}
+
+.dialog-close {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--raised);
+  color: var(--foreground);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.dialog-note {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.video-properties-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.video-properties-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  align-items: baseline;
+  gap: 14px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+}
+
+.video-properties-row dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.video-properties-row dd {
+  overflow-wrap: anywhere;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.remote-url-guide {
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 2%);
+  padding: 12px;
+}
+
+.remote-url-guide summary {
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.remote-url-guide-content {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.remote-url-guide-content p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.remote-url-guide-content a {
+  color: var(--accent);
+  font-size: 12px;
+  text-underline-offset: 3px;
+}
+
 .divider {
   height: 1px;
   margin: 25px 0;

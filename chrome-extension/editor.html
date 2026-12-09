@@ -36,6 +36,13 @@
         </div>
         <p id="capture-status" class="status" role="status">Ready to capture a browser tab.</p>
         <p id="error-message" class="error-message" role="alert" hidden></p>
+        <details class="remote-url-guide">
+          <summary>Remote video URLs (advanced)</summary>
+          <div class="remote-url-guide-content">
+            <p>This extension captures the visible contents of a browser tab; it does not download video URLs. For a direct remote video file or a supported video page, use the web app's advanced URL mode and follow its CORS and proxy setup instructions.</p>
+            <a href="https://ojczeo.github.io/gifyt/#advanced-remote-urls" target="_blank" rel="noreferrer">Open the remote video URL guide</a>
+          </div>
+        </details>
 
         <div id="editor" class="editor" hidden>
           <div class="video-frame">
@@ -60,6 +67,26 @@
             <span id="duration-label" class="duration-label">0.0 SEC</span>
           </div>
           <p class="field-hint clip-hint">Use the video controls to find the moment, then set the start and end.</p>
+          <button id="show-video-properties" class="button button-dark video-properties-button" type="button" disabled>Captured video properties</button>
+          <dialog id="video-properties-dialog" class="video-properties-dialog" aria-labelledby="video-properties-title">
+            <form method="dialog" class="dialog-heading">
+              <div>
+                <p class="step-label">BROWSER-TAB CAPTURE</p>
+                <h2 id="video-properties-title">Captured video properties</h2>
+              </div>
+              <button class="dialog-close" type="submit" aria-label="Close dialog">×</button>
+            </form>
+            <p class="dialog-note">This extension records the tab's visible pixels, not the original video file. These properties describe the browser capture.</p>
+            <dl class="video-properties-list">
+              <div class="video-properties-row"><dt>Source</dt><dd id="video-property-source"></dd></div>
+              <div class="video-properties-row"><dt>File name</dt><dd id="video-property-name"></dd></div>
+              <div class="video-properties-row"><dt>File type</dt><dd id="video-property-type"></dd></div>
+              <div class="video-properties-row"><dt>File size</dt><dd id="video-property-size"></dd></div>
+              <div class="video-properties-row"><dt>Dimensions</dt><dd id="video-property-dimensions"></dd></div>
+              <div class="video-properties-row"><dt>Duration</dt><dd id="video-property-duration"></dd></div>
+              <div class="video-properties-row"><dt>Frame rate</dt><dd id="video-property-fps"></dd></div>
+            </dl>
+          </dialog>
 
           <div class="divider"></div>
           <div class="workspace-heading output-heading">

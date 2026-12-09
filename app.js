@@ -26,6 +26,15 @@ const elements = {
   youtubeNote: document.querySelector("#youtube-note"),
   editor: document.querySelector("#editor"),
   video: document.querySelector("#video"),
+  showVideoProperties: document.querySelector("#show-video-properties"),
+  videoPropertiesDialog: document.querySelector("#video-properties-dialog"),
+  videoPropertySource: document.querySelector("#video-property-source"),
+  videoPropertyName: document.querySelector("#video-property-name"),
+  videoPropertyType: document.querySelector("#video-property-type"),
+  videoPropertySize: document.querySelector("#video-property-size"),
+  videoPropertyDimensions: document.querySelector("#video-property-dimensions"),
+  videoPropertyDuration: document.querySelector("#video-property-duration"),
+  videoPropertyFps: document.querySelector("#video-property-fps"),
   playPreview: document.querySelector("#play-preview"),
   setStart: document.querySelector("#set-start"),
   setEnd: document.querySelector("#set-end"),
@@ -85,9 +94,11 @@ const YTDLP_MODULE_URL = "https://cdn.jsdelivr.net/npm/@project516/yt-dlp-wasm@0
 const colorSchemePreference = window.matchMedia("(prefers-color-scheme: dark)");
 const presetControls = [elements.resolution, elements.quality, elements.fps];
 let activeVideoUrl = null;
+let videoSourceInfo = null;
 let gifUrl = null;
 let galleryObjectUrls = [];
 let sourceFps = null;
+let sourceFpsEstimated = false;
 let fpsDetectionToken = 0;
 let loading = false;
 
@@ -127,11 +138,49 @@ function isVideoFile(file) {
   return file.type.startsWith("video/") || VIDEO_FILE_EXTENSIONS.has(extension);
 }
 
-function createVideoFileUrl(file) {
+function getVideoFileType(file) {
   const extension = file.name.split(".").pop()?.toLowerCase();
-  const type = file.type.startsWith("video/") ? file.type : VIDEO_MIME_TYPES.get(extension) || file.type;
+  return file.type.startsWith("video/") ? file.type : VIDEO_MIME_TYPES.get(extension) || file.type;
+}
+
+function createVideoFileUrl(file) {
+  const type = getVideoFileType(file);
   const videoFile = type === file.type ? file : new Blob([file], { type });
   return URL.createObjectURL(videoFile);
+}
+
+function getFilenameFromUrl(url) {
+  const pathName = new URL(url).pathname.split("/").pop();
+  if (!pathName) return "Remote video";
+  try {
+    return decodeURIComponent(pathName);
+  } catch {
+    return pathName;
+  }
+}
+
+function formatFileSize(bytes) {
+  if (!Number.isFinite(bytes) || bytes < 0) return "Unavailable";
+  if (bytes < 1024) return `${bytes} bytes`;
+  const units = ["KB", "MB", "GB"];
+  const unitIndex = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)) - 1, units.length - 1);
+  return `${(bytes / (1024 ** (unitIndex + 1))).toFixed(1)} ${units[unitIndex]}`;
+}
+
+function updateVideoProperties() {
+  elements.videoPropertySource.textContent = videoSourceInfo?.source || "Unavailable";
+  elements.videoPropertyName.textContent = videoSourceInfo?.name || "Unavailable";
+  elements.videoPropertyType.textContent = videoSourceInfo?.type || "Unavailable";
+  elements.videoPropertySize.textContent = formatFileSize(videoSourceInfo?.size);
+  elements.videoPropertyDimensions.textContent = elements.video.videoWidth && elements.video.videoHeight
+    ? `${elements.video.videoWidth} × ${elements.video.videoHeight} px`
+    : "Unavailable";
+  elements.videoPropertyDuration.textContent = Number.isFinite(elements.video.duration)
+    ? `${elements.video.duration.toFixed(2)} sec`
+    : "Unavailable";
+  elements.videoPropertyFps.textContent = sourceFpsEstimated
+    ? `~${sourceFps.toFixed(1)} FPS (estimated)`
+    : "Unavailable";
 }
 
 function configureFpsOptions(maxFps) {
@@ -348,9 +397,10 @@ function updateClipState() {
   elements.playPreview.disabled = loading || !hasValidClip();
 }
 
-function loadVideo(url, { crossOrigin = true } = {}) {
+function loadVideo(url, { crossOrigin = true, sourceInfo = null } = {}) {
   fpsDetectionToken += 1;
   sourceFps = null;
+  sourceFpsEstimated = false;
   elements.fps.disabled = true;
   elements.fpsSourceHint.textContent = "Checking the video's frame rate…";
   configureFpsOptions(Number.POSITIVE_INFINITY);
@@ -374,6 +424,7 @@ function loadVideo(url, { crossOrigin = true } = {}) {
   elements.youtubeNote.hidden = true;
   elements.editor.hidden = true;
   elements.create.disabled = true;
+  videoSourceInfo = sourceInfo;
   elements.video.pause();
   elements.video.removeAttribute("src");
   elements.video.load();
@@ -464,7 +515,15 @@ async function downloadVideo(url) {
     elements.progress.textContent = "100%";
     elements.progressPercent.textContent = "100%";
     elements.status.textContent = "Video downloaded. Preparing preview…";
-    loadVideo(URL.createObjectURL(blob), { crossOrigin: false });
+    loadVideo(URL.createObjectURL(blob), {
+      crossOrigin: false,
+      sourceInfo: {
+        source: "Direct video URL",
+        name: getFilenameFromUrl(parsedUrl.href),
+        type: contentType || "Unknown",
+        size: blob.size,
+      },
+    });
   } catch (error) {
     setBusy(false);
     elements.progressArea.hidden = true;
@@ -626,7 +685,15 @@ async function downloadPlatformVideo(url) {
     elements.progress.value = 100;
     elements.progressPercent.textContent = "100%";
     elements.status.textContent = "Video downloaded. Preparing preview…";
-    loadVideo(URL.createObjectURL(videoBlob), { crossOrigin: false });
+    loadVideo(URL.createObjectURL(videoBlob), {
+      crossOrigin: false,
+      sourceInfo: {
+        source: "Video page (yt-dlp)",
+        name: info.title || "Video page download",
+        type: file.mimeType || (info.ext && VIDEO_MIME_TYPES.get(info.ext)) || "Unknown",
+        size: videoBlob.size,
+      },
+    });
   } catch (error) {
     ytdlp?.terminate();
     setBusy(false);
@@ -648,6 +715,12 @@ elements.urlKind.addEventListener("change", () => {
   elements.youtubeNote.hidden = true;
   clearError();
 });
+const remoteUrlGuide = document.querySelector("#advanced-remote-urls");
+if (window.location.hash === "#advanced-remote-urls") {
+  setSourceTab("url");
+  remoteUrlGuide.open = true;
+  window.requestAnimationFrame(() => remoteUrlGuide.scrollIntoView({ block: "start" }));
+}
 elements.proxyCheck.addEventListener("click", checkProxyCors);
 
 elements.fileInput.addEventListener("change", () => {
@@ -659,7 +732,15 @@ elements.fileInput.addEventListener("change", () => {
     return;
   }
   elements.youtubeNote.hidden = true;
-  loadVideo(createVideoFileUrl(file), { crossOrigin: false });
+  loadVideo(createVideoFileUrl(file), {
+    crossOrigin: false,
+    sourceInfo: {
+      source: "Local file",
+      name: file.name,
+      type: getVideoFileType(file) || "Unknown",
+      size: file.size,
+    },
+  });
 });
 
 elements.urlForm.addEventListener("submit", (event) => {
@@ -706,7 +787,15 @@ dropTarget.addEventListener("drop", (event) => {
   }
   elements.fileInput.value = "";
   setSourceTab("file");
-  loadVideo(createVideoFileUrl(file), { crossOrigin: false });
+  loadVideo(createVideoFileUrl(file), {
+    crossOrigin: false,
+    sourceInfo: {
+      source: "Local file",
+      name: file.name,
+      type: getVideoFileType(file) || "Unknown",
+      size: file.size,
+    },
+  });
 });
 
 elements.video.addEventListener("loadedmetadata", () => {
@@ -717,27 +806,38 @@ elements.video.addEventListener("loadedmetadata", () => {
   elements.progressArea.hidden = true;
   setBusy(false);
   updateClipState();
+  updateVideoProperties();
 
   measureSourceFps(elements.video.currentSrc, elements.video.crossOrigin).then((measuredFps) => {
     if (detectionToken !== fpsDetectionToken) return;
     if (Number.isFinite(measuredFps) && measuredFps > 0) {
       sourceFps = measuredFps;
+      sourceFpsEstimated = true;
       elements.fpsSourceHint.textContent = `Estimated source: ${sourceFps.toFixed(1)} FPS. Available rates are capped at this estimate.`;
     } else {
       sourceFps = 1;
+      sourceFpsEstimated = false;
       elements.fpsSourceHint.textContent = "Could not estimate the source frame rate; limited to 1 FPS.";
     }
     configureFpsOptions(sourceFps);
     setBusy(false);
     updateClipState();
+    updateVideoProperties();
   }).catch((error) => {
     if (detectionToken !== fpsDetectionToken) return;
     sourceFps = 1;
+    sourceFpsEstimated = false;
     elements.fpsSourceHint.textContent = `Could not estimate the source frame rate; limited to 1 FPS. ${error.message || ""}`.trim();
     configureFpsOptions(sourceFps);
     setBusy(false);
     updateClipState();
+    updateVideoProperties();
   });
+});
+
+elements.showVideoProperties.addEventListener("click", () => {
+  updateVideoProperties();
+  elements.videoPropertiesDialog.showModal();
 });
 
 elements.video.addEventListener("error", () => {

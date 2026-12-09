@@ -1,4 +1,4 @@
-const CACHE_NAME = "gifyt-v7";
+const CACHE_NAME = "gifyt-v8";
 const APP_SHELL = [
   "./",
   "./index.html",

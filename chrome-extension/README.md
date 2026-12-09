@@ -13,11 +13,16 @@ downloading their media files or sending video to a server.
 5. In Chrome's sharing prompt, choose the browser tab with the video and start
    playback. Return to the gifyt tab and stop recording when ready. Captures
    stop automatically after 30 seconds.
-6. Trim the captured clip, choose GIF settings, and download the result.
+6. Trim the captured clip, use **Captured video properties** to inspect the
+   recording, choose GIF settings, and download the result.
 
 The browser's sharing prompt is required by Chrome. The extension captures the
 selected tab's visible content (not the original media stream), records no
 audio, and processes everything on-device. Keep the video visible in the tab
 while recording. Video site terms and copyright still apply.
+
+The extension does not download remote video URLs; it records a browser tab.
+Use **Remote video URLs (advanced)** in the editor to open the web app's URL
+mode and follow its CORS/proxy setup guide.
 
 The GIF encoder is gifenc 1.0.3 (MIT); its license is in `vendor/LICENSE-gifenc.md`.

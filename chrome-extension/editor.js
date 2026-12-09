@@ -7,6 +7,15 @@ const elements = {
   error: document.querySelector("#error-message"),
   editor: document.querySelector("#editor"),
   video: document.querySelector("#video"),
+  showVideoProperties: document.querySelector("#show-video-properties"),
+  videoPropertiesDialog: document.querySelector("#video-properties-dialog"),
+  videoPropertySource: document.querySelector("#video-property-source"),
+  videoPropertyName: document.querySelector("#video-property-name"),
+  videoPropertyType: document.querySelector("#video-property-type"),
+  videoPropertySize: document.querySelector("#video-property-size"),
+  videoPropertyDimensions: document.querySelector("#video-property-dimensions"),
+  videoPropertyDuration: document.querySelector("#video-property-duration"),
+  videoPropertyFps: document.querySelector("#video-property-fps"),
   start: document.querySelector("#start-time"),
   end: document.querySelector("#end-time"),
   duration: document.querySelector("#duration-label"),
@@ -33,6 +42,7 @@ let recorder = null;
 let captureStream = null;
 let recordedChunks = [];
 let recordedUrl = null;
+let recordedBlob = null;
 let gifUrl = null;
 let recordingTimer = null;
 let recordingStartedAt = 0;
@@ -71,6 +81,29 @@ function updateClipState() {
   elements.playPreview.disabled = !hasValidClip();
 }
 
+function formatFileSize(bytes) {
+  if (!Number.isFinite(bytes) || bytes < 0) return "Unavailable";
+  if (bytes < 1024) return `${bytes} bytes`;
+  const units = ["KB", "MB", "GB"];
+  const unitIndex = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)) - 1, units.length - 1);
+  return `${(bytes / (1024 ** (unitIndex + 1))).toFixed(1)} ${units[unitIndex]}`;
+}
+
+function updateVideoProperties() {
+  elements.videoPropertySource.textContent = "Browser-tab capture";
+  elements.videoPropertyName.textContent = "Temporary tab recording";
+  elements.videoPropertyType.textContent = recordedBlob?.type || "Unavailable";
+  elements.videoPropertySize.textContent = formatFileSize(recordedBlob?.size);
+  elements.videoPropertyDimensions.textContent = elements.video.videoWidth && elements.video.videoHeight
+    ? `${elements.video.videoWidth} × ${elements.video.videoHeight} px`
+    : "Unavailable";
+  const duration = Number.isFinite(elements.video.duration) ? elements.video.duration : recordedDuration;
+  elements.videoPropertyDuration.textContent = Number.isFinite(duration) && duration > 0
+    ? `${duration.toFixed(2)} sec`
+    : "Unavailable";
+  elements.videoPropertyFps.textContent = "Not provided by Chrome's tab-capture metadata";
+}
+
 function stopCapture() {
   if (recorder?.state === "recording") recorder.stop();
   elements.stop.disabled = true;
@@ -93,8 +126,10 @@ function finishRecording() {
   }
 
   const blob = new Blob(chunks, { type: recorder.mimeType || "video/webm" });
+  recordedBlob = blob;
   if (recordedUrl) URL.revokeObjectURL(recordedUrl);
   recordedUrl = URL.createObjectURL(blob);
+  elements.showVideoProperties.disabled = true;
   elements.video.src = recordedUrl;
   elements.video.load();
   elements.captureStatus.textContent = `Capture ready · ${(blob.size / (1024 * 1024)).toFixed(1)} MB. Trim your clip below.`;
@@ -270,12 +305,18 @@ elements.fps.addEventListener("change", () => {
   elements.fpsLabel.textContent = `${elements.fps.value} frames / sec`;
 });
 elements.video.addEventListener("loadedmetadata", () => {
+  elements.showVideoProperties.disabled = false;
   elements.start.value = "0";
   const duration = Number.isFinite(elements.video.duration)
     ? Math.min(elements.video.duration, recordedDuration)
     : recordedDuration;
   elements.end.value = (Math.floor(duration * 10) / 10).toFixed(1);
   updateClipState();
+  updateVideoProperties();
+});
+elements.showVideoProperties.addEventListener("click", () => {
+  updateVideoProperties();
+  elements.videoPropertiesDialog.showModal();
 });
 elements.video.addEventListener("timeupdate", () => {
   if (!elements.video.paused && elements.video.currentTime >= Number(elements.end.value)) {
