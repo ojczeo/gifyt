@@ -277,6 +277,22 @@ video {
   @apply block max-h-[370px] w-full aspect-video object-contain;
 }
 
+.timeline-markers {
+  @apply mt-3 flex justify-end gap-2;
+}
+
+.timeline-marker {
+  @apply min-h-10 cursor-pointer rounded-md border border-line bg-raised px-4 text-sm font-medium text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
+}
+
+.timeline-marker:hover:not(:disabled) {
+  @apply border-accent text-accent;
+}
+
+.timeline-marker:disabled {
+  @apply cursor-not-allowed opacity-40;
+}
+
 .video-badge {
   @apply absolute top-[10px] left-[10px] rounded-[3px] border border-white/15 bg-black/75 px-[7px] py-[5px] text-[10px] tracking-[0.6px] text-lime-100 pointer-events-none;
 }

@@ -9,6 +9,8 @@ Open `index.html` from a local web server or publish the repository with GitHub
 Pages. Choose a local video, or paste a direct URL to a video file hosted with
 CORS enabled. Set the start and end times, preview the clip, select a GIF
 resolution, color quality, and frame rate, then create and download your GIF.
+Use the video timeline and **Set start** / **Set end** to place trim points at
+the current playhead position.
 
 The interface uses Tailwind CSS. Its compiled stylesheet is checked in so
 GitHub Pages can serve the site without a build step. To rebuild it after

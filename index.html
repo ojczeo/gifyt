@@ -10,9 +10,13 @@
       try {
         const theme = localStorage.getItem("gifyt-theme");
         const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-        document.documentElement.classList.toggle("dark", theme === "dark" || (theme !== "light" && prefersDark));
+        const isDark = theme === "dark" || (theme !== "light" && prefersDark);
+        document.documentElement.classList.toggle("dark", isDark);
+        document.querySelector('meta[name="theme-color"]').content = isDark ? "#10130f" : "#f3f5ee";
       } catch {
-        document.documentElement.classList.toggle("dark", window.matchMedia("(prefers-color-scheme: dark)").matches);
+        const isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.classList.toggle("dark", isDark);
+        document.querySelector('meta[name="theme-color"]').content = isDark ? "#10130f" : "#f3f5ee";
       }
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -83,6 +87,10 @@
           <div class="video-frame">
             <video id="video" controls playsinline preload="metadata"></video>
             <span class="video-badge">LIVE PREVIEW</span>
+          </div>
+          <div class="timeline-markers" role="group" aria-label="Set GIF trim points">
+            <button id="set-start" class="timeline-marker" type="button">Set start</button>
+            <button id="set-end" class="timeline-marker" type="button">Set end</button>
           </div>
           <div class="clip-fields">
             <label class="time-field">

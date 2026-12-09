@@ -11,6 +11,8 @@ const elements = {
   youtubeNote: document.querySelector("#youtube-note"),
   editor: document.querySelector("#editor"),
   video: document.querySelector("#video"),
+  setStart: document.querySelector("#set-start"),
+  setEnd: document.querySelector("#set-end"),
   start: document.querySelector("#start-time"),
   end: document.querySelector("#end-time"),
   duration: document.querySelector("#duration-label"),
@@ -116,6 +118,8 @@ function setBusy(isBusy) {
   elements.urlForm.querySelector("button").disabled = isBusy;
   elements.start.disabled = isBusy;
   elements.end.disabled = isBusy;
+  elements.setStart.disabled = isBusy;
+  elements.setEnd.disabled = isBusy;
   elements.resolution.disabled = isBusy;
   elements.quality.disabled = isBusy;
   elements.fps.disabled = isBusy;
@@ -245,6 +249,26 @@ elements.video.addEventListener("timeupdate", () => {
     elements.video.currentTime = Number(elements.start.value);
   }
 });
+
+function setClipPoint(input, otherInput, pointName) {
+  const timestamp = Math.min(
+    Math.round(elements.video.currentTime * 10) / 10,
+    Math.floor(elements.video.duration * 10) / 10,
+  );
+  const otherPoint = Number(otherInput.value);
+  if ((pointName === "start" && timestamp >= otherPoint) ||
+      (pointName === "end" && timestamp <= otherPoint)) {
+    showError(`The ${pointName} point must be ${pointName === "start" ? "before" : "after"} the other trim point.`);
+    return;
+  }
+  input.value = timestamp.toFixed(1);
+  updateClipState();
+  clearResult();
+  clearError();
+}
+
+elements.setStart.addEventListener("click", () => setClipPoint(elements.start, elements.end, "start"));
+elements.setEnd.addEventListener("click", () => setClipPoint(elements.end, elements.start, "end"));
 
 elements.fps.addEventListener("change", () => {
   elements.fpsLabel.textContent = `${elements.fps.value} frames / sec`;
