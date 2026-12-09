@@ -79,7 +79,7 @@
       <section class="intro">
         <p class="eyebrow">THE INTERNET'S FAVORITE LOOP</p>
         <h1>Convert video<br>to GIF<span class="accent">.</span></h1>
-        <p class="intro-copy">Trim an MP4, WebM, or MOV clip and make it a GIF.<br>Free, private, and processed in your browser.</p>
+        <p class="intro-copy">Trim a video and make it a GIF.<br>Use MP4, WebM, MOV, MKV, AVI, or another browser-supported format.</p>
       </section>
 
       <section class="workspace" aria-label="GIF creator">
@@ -88,7 +88,7 @@
             <p class="step-label"><span>01</span> &nbsp; ADD A VIDEO</p>
             <h2>Start with a clip</h2>
           </div>
-          <span class="format-tag">MP4 · WEBM · MOV</span>
+          <span class="format-tag">MP4 · WEBM · MOV · MKV · AVI · MORE</span>
         </div>
 
         <div class="source-tabs" role="tablist" aria-label="Video source">
@@ -100,9 +100,10 @@
           <label class="file-drop" for="video-file">
             <span class="upload-icon" aria-hidden="true">↑</span>
             <span class="drop-title">Drop your video here</span>
-            <span class="drop-subtitle">or <span class="browse-link">browse files</span> · MP4, WebM, MOV</span>
+            <span class="drop-subtitle">or <span class="browse-link">browse files</span> · MP4, WebM, MOV, MKV, AVI &amp; more</span>
           </label>
-          <input id="video-file" class="visually-hidden" type="file" accept="video/*">
+          <input id="video-file" class="visually-hidden" type="file" accept="video/*,.mp4,.m4v,.mov,.webm,.mkv,.avi,.wmv,.flv,.ogv,.ogg,.3gp,.3g2,.3gpp,.3gp2,.mpg,.mpeg,.mpe,.mpv,.m1v,.m2v,.mpeg4,.mp4v,.mp2,.ts,.mts,.m2t,.m2ts,.vob,.asf,.rm,.rmvb,.divx,.xvid,.mxf,.m2p,.qt,.dv">
+          <p class="field-hint format-hint">Also accepts WMV, FLV, OGV, 3GP, MPEG, TS, VOB and more. Playback depends on your browser's codecs; MP4 (H.264) and WebM work in the most browsers.</p>
         </div>
 
         <div id="url-panel" class="source-panel" role="tabpanel" aria-labelledby="url-tab" hidden>
@@ -196,13 +197,16 @@
           </label>
           <label class="setting-field">
             <span>FRAME RATE</span>
-            <select id="fps">
-              <option value="5">5 FPS · Smaller file</option>
+            <select id="fps" disabled>
+              <option value="50">50 FPS · Smoother motion</option>
+              <option value="25">25 FPS</option>
+              <option value="20">20 FPS</option>
               <option value="10" selected>10 FPS · Balanced</option>
-              <option value="20">20 FPS · Smoother motion</option>
+              <option value="5">5 FPS · Smaller file</option>
             </select>
           </label>
         </div>
+        <p id="fps-source-hint" class="field-hint" role="status">Source frame rate will be estimated when a video is loaded. Available options will not exceed the estimate.</p>
 
         <div class="local-options">
           <label class="checkbox-field" for="save-in-gallery">
@@ -251,6 +255,14 @@
 
       <p class="bottom-note">Made for the moments worth replaying<span class="accent">.</span></p>
     </main>
-    <footer><span>gifyt © 2026</span><span>Free &amp; open source · <a href="https://buymeacoffee.com/codelaborer" target="_blank" rel="noreferrer">Buy me a coffee</a> · <a href="https://github.com/Project516/yt-dlp-wasm" target="_blank" rel="noreferrer">yt-dlp-wasm</a> (AGPL-3.0-or-later) · <a href="https://github.com/mattdesl/gifenc" target="_blank" rel="noreferrer">gifenc</a> (MIT)</span></footer>
+    <footer><span>gifyt © 2026 · <a href="https://github.com/ojczeo/gifyt" target="_blank" rel="noreferrer">GitHub project</a></span><span>Free &amp; open source · <a href="https://buymeacoffee.com/codelaborer" target="_blank" rel="noreferrer">Buy me a coffee</a> · <a href="https://github.com/Project516/yt-dlp-wasm" target="_blank" rel="noreferrer">yt-dlp-wasm</a> (AGPL-3.0-or-later) · <a href="https://github.com/mattdesl/gifenc" target="_blank" rel="noreferrer">gifenc</a> (MIT)</span></footer>
+    <a class="coffee-float" href="https://buymeacoffee.com/codelaborer" target="_blank" rel="noreferrer" aria-label="Buy me a coffee" title="Buy me a coffee">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 9h12v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V9Z"/>
+        <path d="M17 10h1a2.5 2.5 0 0 1 0 5h-1"/>
+        <path d="M4 21h15"/>
+        <path d="M9 5c0-1 1-1 1-2M13 5c0-1 1-1 1-2"/>
+      </svg>
+    </a>
   </body>
 </html>

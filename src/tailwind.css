@@ -199,6 +199,10 @@ h2 {
   @apply mt-[5px] text-[15px] text-muted;
 }
 
+.format-hint {
+  @apply mt-2;
+}
+
 .browse-link {
   @apply text-accent underline underline-offset-[3px];
 }
@@ -516,11 +520,31 @@ footer a {
   @apply border border-line bg-raised text-foreground;
 }
 
+.coffee-float {
+  @apply fixed right-5 bottom-5 z-20 grid size-14 place-items-center rounded-full bg-accent text-background shadow-lg transition-transform;
+}
+
+.coffee-float:hover {
+  @apply -translate-y-1;
+}
+
+.coffee-float:focus-visible {
+  @apply outline-2 outline-offset-2 outline-accent;
+}
+
+.coffee-float svg {
+  @apply size-6;
+}
+
 [hidden] {
   display: none !important;
 }
 
 @media (max-width: 560px) {
+  body {
+    @apply pb-16;
+  }
+
   .topbar {
     @apply h-16 px-5;
   }
@@ -559,6 +583,12 @@ footer a {
 
   .gallery-heading .button {
     @apply w-full;
+  }
+
+  .coffee-float {
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    @apply size-12;
   }
 
   .workspace-heading {

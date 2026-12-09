@@ -22,10 +22,14 @@ Downloads are limited to 500 MB. Set the start and end times, preview the clip,
 select a GIF resolution, color quality, and frame rate, then create and download
 your GIF. Use the video timeline and **Set start** / **Set end** to place trim
 points at the current playhead position, then **Play preview** to replay the
-selected range. The last selected resolution, color quality, and frame rate are
-remembered in this browser. Check **Save generated GIF in my local gallery** to
-keep a GIF in this browser's local storage; clearing this site's browser data
-may delete saved GIFs. Use **Clear gallery** to remove them.
+selected range. Common containers such as MP4, WebM, MOV, MKV, AVI, WMV, FLV,
+OGV, 3GP, MPEG, and TS can be selected; actual playback depends on the codecs
+supported by the browser, with MP4 (H.264) and WebM working in the most browsers.
+Available GIF frame rates are limited to the source video's estimated frame rate.
+The last selected resolution, color quality, and frame rate are remembered in
+this browser. Check **Save generated GIF in my local gallery** to keep a GIF in
+this browser's local storage; clearing this site's browser data may delete saved
+GIFs. Use **Clear gallery** to remove them.
 
 The interface uses Tailwind CSS. Its compiled stylesheet is checked in so
 GitHub Pages can serve the site without a build step. To rebuild it after

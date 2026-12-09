@@ -36,6 +36,7 @@ const elements = {
   quality: document.querySelector("#quality"),
   fps: document.querySelector("#fps"),
   fpsLabel: document.querySelector("#fps-label"),
+  fpsSourceHint: document.querySelector("#fps-source-hint"),
   saveInGallery: document.querySelector("#save-in-gallery"),
   settingsStatus: document.querySelector("#settings-status"),
   clearGallery: document.querySelector("#clear-gallery"),
@@ -59,6 +60,26 @@ const elements = {
 
 const MAX_CLIP_SECONDS = 30;
 const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
+const VIDEO_FILE_EXTENSIONS = new Set([
+  "mp4", "m4v", "mov", "webm", "mkv", "avi", "wmv", "flv", "ogv", "ogg",
+  "3gp", "3g2", "3gpp", "3gp2", "mpg", "mpeg", "mpe", "mpv", "m1v", "m2v",
+  "mpeg4", "mp4v", "mp2", "ts", "mts", "m2t", "m2ts", "vob", "asf", "rm",
+  "rmvb", "divx", "xvid", "mxf", "m2p", "qt", "dv",
+]);
+const VIDEO_MIME_TYPES = new Map([
+  ["mp4", "video/mp4"], ["m4v", "video/mp4"], ["mpeg4", "video/mp4"], ["mp4v", "video/mp4"],
+  ["mov", "video/quicktime"], ["qt", "video/quicktime"], ["webm", "video/webm"],
+  ["mkv", "video/x-matroska"], ["avi", "video/x-msvideo"], ["wmv", "video/x-ms-wmv"],
+  ["flv", "video/x-flv"], ["ogv", "video/ogg"], ["ogg", "video/ogg"],
+  ["3gp", "video/3gpp"], ["3gpp", "video/3gpp"], ["3g2", "video/3gpp2"], ["3gp2", "video/3gpp2"],
+  ["mpg", "video/mpeg"], ["mpeg", "video/mpeg"], ["mpe", "video/mpeg"], ["mpv", "video/mpeg"],
+  ["m1v", "video/mpeg"], ["m2v", "video/mpeg"], ["mp2", "video/mpeg"], ["m2p", "video/mpeg"],
+  ["ts", "video/mp2t"], ["mts", "video/mp2t"], ["m2t", "video/mp2t"], ["m2ts", "video/mp2t"],
+  ["vob", "video/dvd"], ["asf", "video/x-ms-asf"], ["rm", "video/vnd.rn-realvideo"],
+  ["rmvb", "video/vnd.rn-realvideo"], ["divx", "video/divx"], ["xvid", "video/x-xvid"],
+  ["mxf", "application/mxf"], ["dv", "video/dv"],
+]);
+const FPS_PRESETS = [50, 25, 20, 10, 5];
 const PRESET_STORAGE_KEY = "gifyt-last-preset";
 const YTDLP_MODULE_URL = "https://cdn.jsdelivr.net/npm/@project516/yt-dlp-wasm@0.8.0/src/browser.mjs";
 const colorSchemePreference = window.matchMedia("(prefers-color-scheme: dark)");
@@ -66,6 +87,8 @@ const presetControls = [elements.resolution, elements.quality, elements.fps];
 let activeVideoUrl = null;
 let gifUrl = null;
 let galleryObjectUrls = [];
+let sourceFps = null;
+let fpsDetectionToken = 0;
 let loading = false;
 
 function restoreLastPreset() {
@@ -96,7 +119,107 @@ function saveLastPreset() {
 }
 
 function updateFpsLabel() {
-  elements.fpsLabel.textContent = `${elements.fps.value} frames / sec`;
+  elements.fpsLabel.textContent = `${Number(elements.fps.value)} frames / sec`;
+}
+
+function isVideoFile(file) {
+  const extension = file.name.split(".").pop()?.toLowerCase();
+  return file.type.startsWith("video/") || VIDEO_FILE_EXTENSIONS.has(extension);
+}
+
+function createVideoFileUrl(file) {
+  const extension = file.name.split(".").pop()?.toLowerCase();
+  const type = file.type.startsWith("video/") ? file.type : VIDEO_MIME_TYPES.get(extension) || file.type;
+  const videoFile = type === file.type ? file : new Blob([file], { type });
+  return URL.createObjectURL(videoFile);
+}
+
+function configureFpsOptions(maxFps) {
+  const previous = Number(elements.fps.value);
+  const available = FPS_PRESETS.filter((fps) => fps <= maxFps);
+  if (available.length === 0) available.push(maxFps > 0 ? maxFps : 1);
+
+  elements.fps.replaceChildren(...available.map((fps) => {
+    const option = document.createElement("option");
+    option.value = String(fps);
+    option.textContent = FPS_PRESETS.includes(fps)
+      ? `${fps} FPS${fps === 10 ? " · Balanced" : fps === 5 ? " · Smaller file" : ""}`
+      : `${fps} FPS · source limit`;
+    return option;
+  }));
+
+  const selected = available.includes(previous) ? previous : available.includes(10) ? 10 : available[0];
+  elements.fps.value = String(selected);
+  updateFpsLabel();
+  if (selected !== previous) saveLastPreset();
+}
+
+function measureSourceFps(source, crossOrigin) {
+  if (typeof HTMLVideoElement.prototype.requestVideoFrameCallback !== "function") {
+    return Promise.resolve(null);
+  }
+
+  return new Promise((resolve) => {
+    const probe = document.createElement("video");
+    probe.muted = true;
+    probe.playsInline = true;
+    probe.preload = "auto";
+    probe.setAttribute("aria-hidden", "true");
+    probe.tabIndex = -1;
+    probe.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;z-index:-1";
+    document.body.append(probe);
+
+    let callbackId;
+    let timeoutId;
+    let firstMediaTime;
+    let lastMediaTime;
+    let distinctFrames = 0;
+    let completed = false;
+
+    const finish = () => {
+      if (completed) return;
+      completed = true;
+      window.clearTimeout(timeoutId);
+      if (callbackId !== undefined && typeof probe.cancelVideoFrameCallback === "function") {
+        probe.cancelVideoFrameCallback(callbackId);
+      }
+
+      const elapsed = lastMediaTime - firstMediaTime;
+      const estimate = distinctFrames > 1 && elapsed > 0 ? (distinctFrames - 1) / elapsed : null;
+      probe.pause();
+      probe.removeAttribute("src");
+      probe.load();
+      probe.remove();
+      resolve(Number.isFinite(estimate) && estimate > 0 ? estimate : null);
+    };
+
+    const onFrame = (_now, metadata) => {
+      if (Number.isFinite(metadata.mediaTime) &&
+          (lastMediaTime === undefined || metadata.mediaTime > lastMediaTime)) {
+        firstMediaTime ??= metadata.mediaTime;
+        lastMediaTime = metadata.mediaTime;
+        distinctFrames += 1;
+      }
+
+      const elapsed = lastMediaTime - firstMediaTime;
+      if ((distinctFrames >= 10 && elapsed >= 1) || distinctFrames >= 60) {
+        finish();
+      } else {
+        callbackId = probe.requestVideoFrameCallback(onFrame);
+      }
+    };
+
+    probe.addEventListener("loadedmetadata", () => {
+      callbackId = probe.requestVideoFrameCallback(onFrame);
+      probe.play().catch(finish);
+    }, { once: true });
+    probe.addEventListener("error", finish, { once: true });
+    probe.addEventListener("ended", finish, { once: true });
+    timeoutId = window.setTimeout(finish, 1800);
+    probe.crossOrigin = crossOrigin;
+    probe.src = source;
+    probe.load();
+  });
 }
 
 restoreLastPreset();
@@ -203,7 +326,7 @@ function setBusy(isBusy) {
   elements.setEnd.disabled = isBusy;
   elements.resolution.disabled = isBusy;
   elements.quality.disabled = isBusy;
-  elements.fps.disabled = isBusy;
+  elements.fps.disabled = isBusy || sourceFps === null;
   elements.saveInGallery.disabled = isBusy;
   elements.video.controls = !isBusy;
   dropTarget.setAttribute("aria-disabled", String(isBusy));
@@ -212,7 +335,7 @@ function setBusy(isBusy) {
 function hasValidClip() {
   const start = Number(elements.start.value);
   const end = Number(elements.end.value);
-  return Boolean(elements.video.src) && Number.isFinite(start) && Number.isFinite(end) &&
+  return sourceFps !== null && Boolean(elements.video.src) && Number.isFinite(start) && Number.isFinite(end) &&
     start >= 0 && end > start && end <= elements.video.duration;
 }
 
@@ -226,6 +349,12 @@ function updateClipState() {
 }
 
 function loadVideo(url, { crossOrigin = true } = {}) {
+  fpsDetectionToken += 1;
+  sourceFps = null;
+  elements.fps.disabled = true;
+  elements.fpsSourceHint.textContent = "Checking the video's frame rate…";
+  configureFpsOptions(Number.POSITIVE_INFINITY);
+
   if (crossOrigin) {
     try {
       const parsedUrl = new URL(url);
@@ -525,12 +654,12 @@ elements.fileInput.addEventListener("change", () => {
   const file = elements.fileInput.files?.[0];
   if (!file) return;
   elements.fileInput.value = "";
-  if (!file.type.startsWith("video/")) {
-    showError("Please choose a video file.");
+  if (!isVideoFile(file)) {
+    showError("Choose a video file in a supported format, such as MP4, WebM, MOV, MKV or AVI.");
     return;
   }
   elements.youtubeNote.hidden = true;
-  loadVideo(URL.createObjectURL(file), { crossOrigin: false });
+  loadVideo(createVideoFileUrl(file), { crossOrigin: false });
 });
 
 elements.urlForm.addEventListener("submit", (event) => {
@@ -571,31 +700,56 @@ dropTarget.addEventListener("drop", (event) => {
   if (loading) return;
   const file = event.dataTransfer?.files?.[0];
   if (!file) return;
-  if (!file.type.startsWith("video/")) {
-    showError("Please drop a video file.");
+  if (!isVideoFile(file)) {
+    showError("Drop a video file in a supported format, such as MP4, WebM, MOV, MKV or AVI.");
     return;
   }
   elements.fileInput.value = "";
   setSourceTab("file");
-  loadVideo(URL.createObjectURL(file), { crossOrigin: false });
+  loadVideo(createVideoFileUrl(file), { crossOrigin: false });
 });
 
 elements.video.addEventListener("loadedmetadata", () => {
+  const detectionToken = fpsDetectionToken;
   elements.start.value = "0";
   elements.end.value = (Math.floor(elements.video.duration * 10) / 10).toFixed(1);
   elements.editor.hidden = false;
   elements.progressArea.hidden = true;
   setBusy(false);
   updateClipState();
+
+  measureSourceFps(elements.video.currentSrc, elements.video.crossOrigin).then((measuredFps) => {
+    if (detectionToken !== fpsDetectionToken) return;
+    if (Number.isFinite(measuredFps) && measuredFps > 0) {
+      sourceFps = measuredFps;
+      elements.fpsSourceHint.textContent = `Estimated source: ${sourceFps.toFixed(1)} FPS. Available rates are capped at this estimate.`;
+    } else {
+      sourceFps = 1;
+      elements.fpsSourceHint.textContent = "Could not estimate the source frame rate; limited to 1 FPS.";
+    }
+    configureFpsOptions(sourceFps);
+    setBusy(false);
+    updateClipState();
+  }).catch((error) => {
+    if (detectionToken !== fpsDetectionToken) return;
+    sourceFps = 1;
+    elements.fpsSourceHint.textContent = `Could not estimate the source frame rate; limited to 1 FPS. ${error.message || ""}`.trim();
+    configureFpsOptions(sourceFps);
+    setBusy(false);
+    updateClipState();
+  });
 });
 
 elements.video.addEventListener("error", () => {
   if (!elements.video.src) return;
+  fpsDetectionToken += 1;
+  sourceFps = null;
   setBusy(false);
   elements.editor.hidden = true;
   elements.create.disabled = true;
   elements.progressArea.hidden = true;
-  showError("This video couldn't be loaded. Check the URL, or choose a supported local video file. Remote video hosts must allow CORS.");
+  elements.fpsSourceHint.textContent = "The source frame rate is unavailable because this video could not be decoded.";
+  showError("This video couldn't be decoded. Try MP4 (H.264) or WebM; support for MKV, AVI and other containers depends on your browser. Remote URLs must also allow CORS.");
 });
 
 elements.video.addEventListener("timeupdate", () => {
